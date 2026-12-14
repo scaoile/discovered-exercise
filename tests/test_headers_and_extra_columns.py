@@ -19,7 +19,7 @@ class HeaderAndExtraColumnTests(unittest.TestCase):
 
         self.assertEqual(parsed.extra_columns, ["Preferred Contact"])
         self.assertEqual(
-            [row.line_number for row in parsed.rows], list(range(2, 11))
+            [row.line_number for row in parsed.rows], list(range(2, 21))
         )
         date_cases = {row.candidate_name: row for row in parsed.rows}
         self.assertEqual(date_cases["Dana Date"].status_date, dt.date(2026, 11, 29))
@@ -81,6 +81,16 @@ class HeaderAndExtraColumnTests(unittest.TestCase):
             self.assertIn("Alice Adams", pat_html)
             self.assertIn("Bob Brown", pat_html)
             self.assertNotIn("Carol Clark", pat_html)
+            self.assertNotIn("New Score", pat_html)
+
+            self.assertIn("No stuck candidates this week", index_html)
+            self.assertIn("Quinn Manager", index_html)
+            self.assertIn("Data Notes", index_html)
+            self.assertIn("Missing Score", index_html)
+            self.assertIn("New Score", index_html)
+            self.assertIn("Send Score", index_html)
+            self.assertIn("Status/score mismatch", index_html)
+            self.assertNotIn("Status/score mismatch", pat_html)
 
     def test_missing_or_duplicate_header_fails_without_output(self):
         cases = [

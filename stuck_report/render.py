@@ -123,6 +123,11 @@ def render_index(
             str(len(outcome.hiring_manager_lists)),
         ),
         ("Hiring Manager pages generated", str(len(outcome.hiring_manager_lists))),
+        (
+            "Zero-stuck Hiring Managers",
+            str(len(outcome.zero_stuck_hiring_managers)),
+        ),
+        ("Data Notes", str(len(outcome.data_notes))),
         ("Ignored extra columns", ignored_extra_columns),
     ]
     summary_html = "".join(
@@ -141,6 +146,57 @@ def render_index(
         for hiring_manager_list in outcome.hiring_manager_lists
     )
 
+    if outcome.zero_stuck_hiring_managers:
+        zero_stuck_html = "<ul>" + "".join(
+            f"<li>{_escape(hiring_manager)}</li>"
+            for hiring_manager in outcome.zero_stuck_hiring_managers
+        ) + "</ul>"
+    else:
+        zero_stuck_html = "<p>None</p>"
+
+    if outcome.data_notes:
+        note_header_cells = "".join(
+            f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>'
+            for column in [
+                "Line",
+                "Candidate",
+                "Email",
+                "Job Title",
+                "Hiring Manager",
+                "Status",
+                "Assessment Score",
+                "Data Note",
+            ]
+        )
+        note_rows = []
+        for note in outcome.data_notes:
+            note_cells = [
+                note.line_number,
+                note.candidate_name,
+                note.email,
+                note.job_title,
+                note.hiring_manager,
+                note.status,
+                note.assessment_score,
+                note.message,
+            ]
+            note_rows.append(
+                "<tr>"
+                + "".join(
+                    f'<td style="{CELL_STYLE}">{_escape(cell)}</td>'
+                    for cell in note_cells
+                )
+                + "</tr>"
+            )
+        data_notes_html = (
+            f'<table style="{TABLE_STYLE}">\n'
+            f"<thead><tr>{note_header_cells}</tr></thead>\n"
+            f"<tbody>{''.join(note_rows)}</tbody>\n"
+            "</table>"
+        )
+    else:
+        data_notes_html = "<p>None</p>"
+
     body_html = (
         f'<h1 style="{HEADING_STYLE}">Office Manager Index</h1>\n'
         f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(outcome.as_of.isoformat())}</p>\n'
@@ -149,6 +205,10 @@ def render_index(
         f"<tbody>{summary_html}</tbody>\n"
         "</table>\n"
         "<h2>Stuck Lists</h2>\n"
-        f"<ul>{links_html}</ul>"
+        f"<ul>{links_html}</ul>\n"
+        "<h2>No stuck candidates this week</h2>\n"
+        f"{zero_stuck_html}\n"
+        "<h2>Data Notes</h2>\n"
+        f"{data_notes_html}"
     )
     return _page("Office Manager Index", body_html)
