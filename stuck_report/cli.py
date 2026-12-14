@@ -14,6 +14,7 @@ from .render import (
     render_hiring_manager_page,
     render_index,
 )
+from .runtime import check_python_version
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -54,14 +55,14 @@ def _resolve_as_of(cli_value: Optional[str], config_value: Optional[dt.date]) ->
 
 
 def run(args) -> int:
+    config = load_config(Path(args.config))
+    as_of = _resolve_as_of(args.as_of, config.as_of_date)
+
     export_path = Path(args.export)
     try:
         export_text = export_path.read_text(encoding="utf-8-sig")
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise ExportError(f"could not read Export file {export_path}: {exc}") from None
-
-    config = load_config(Path(args.config))
-    as_of = _resolve_as_of(args.as_of, config.as_of_date)
 
     parsed = parse_export(export_text)
     outcome = evaluate(parsed, config, as_of)
@@ -100,6 +101,8 @@ def run(args) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    if not check_python_version():
+        return 1
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

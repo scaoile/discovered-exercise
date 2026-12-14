@@ -26,23 +26,28 @@ class PolicyConfig:
 
 def _require_string(value, field_name):
     if not isinstance(value, str):
-        raise ConfigError(f"{field_name} must be a string")
+        raise ConfigError(f"{field_name} must be a string, got {value!r}")
     return value
 
 
 def load_config(path: Path) -> PolicyConfig:
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise ConfigError(f"could not read config file {path}: {exc}") from None
 
     try:
         raw = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise ConfigError(f"config file {path} is not valid JSON: {exc.msg}") from None
+        raise ConfigError(
+            f"config file {path} is not valid JSON at line {exc.lineno} "
+            f"column {exc.colno}: {exc.msg}"
+        ) from None
 
     if not isinstance(raw, dict):
-        raise ConfigError("config must be a JSON object")
+        raise ConfigError(
+            f"config must be a JSON object, got {type(raw).__name__}"
+        )
 
     allowed_keys = {"stale_days", "as_of_date", "statuses"}
     unknown_keys = sorted(set(raw) - allowed_keys)
@@ -53,7 +58,10 @@ def load_config(path: Path) -> PolicyConfig:
         raise ConfigError("config is missing required key: stale_days")
     stale_days = raw["stale_days"]
     if isinstance(stale_days, bool) or not isinstance(stale_days, int) or stale_days < 0:
-        raise ConfigError("config key stale_days must be a non-negative integer")
+        raise ConfigError(
+            "config key stale_days must be a non-negative integer, "
+            f"got {stale_days!r}"
+        )
 
     as_of_raw = raw.get("as_of_date")
     as_of_date = None
@@ -63,21 +71,29 @@ def load_config(path: Path) -> PolicyConfig:
             as_of_date = parse_iso_date(as_of_text)
         except ValueError:
             raise ConfigError(
-                f"config key as_of_date must be an ISO date (YYYY-MM-DD), got {as_of_raw!r}"
+                "config key as_of_date must be an ISO date (YYYY-MM-DD), "
+                f"got {as_of_raw!r}"
             ) from None
 
     if "statuses" not in raw:
         raise ConfigError("config is missing required key: statuses")
     statuses_raw = raw["statuses"]
     if not isinstance(statuses_raw, dict):
-        raise ConfigError("config key statuses must be an object")
+        raise ConfigError(
+            f"config key statuses must be an object, got {statuses_raw!r}"
+        )
 
     statuses: Dict[str, StatusRule] = {}
     for status_name, rule_raw in statuses_raw.items():
         if not isinstance(status_name, str) or not status_name.strip():
-            raise ConfigError("status names must be non-empty strings")
+            raise ConfigError(
+                f"status names must be non-empty strings, got {status_name!r}"
+            )
         if not isinstance(rule_raw, dict):
-            raise ConfigError(f"status rule for {status_name!r} must be an object")
+            raise ConfigError(
+                f"status rule for {status_name!r} must be an object, "
+                f"got {rule_raw!r}"
+            )
         unknown_rule_keys = sorted(set(rule_raw) - {"stuck", "action"})
         if unknown_rule_keys:
             raise ConfigError(
@@ -94,7 +110,8 @@ def load_config(path: Path) -> PolicyConfig:
             )
         if stuck_kind not in ALLOWED_STUCK_KINDS:
             raise ConfigError(
-                f"status rule for {status_name!r} has unsupported stuck value {stuck_kind!r}"
+                f"status rule for {status_name!r} has unsupported stuck value "
+                f"{stuck_kind!r}; expected 'immediate', 'stale', or 'never'"
             )
 
         action = rule_raw.get("action")
@@ -109,7 +126,8 @@ def load_config(path: Path) -> PolicyConfig:
             )
         if stuck_kind == "never" and action is not None:
             raise ConfigError(
-                f"status {status_name!r} is never stuck and must have no action"
+                f"status {status_name!r} is never stuck and must have no action, "
+                f"got {action!r}"
             )
 
         statuses[status_name] = StatusRule(stuck=stuck_kind, action=action)
