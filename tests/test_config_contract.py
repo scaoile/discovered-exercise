@@ -8,26 +8,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.cli_runner import REPO_ROOT, run_cli
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+
 HEADER = (
     "Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score"
 )
 
 
 class ConfigContractCliTests(unittest.TestCase):
-    def run_cli(self, args, cwd=REPO_ROOT, extra_env=None):
-        env = os.environ.copy()
-        if extra_env:
-            env.update(extra_env)
-        return subprocess.run(
-            [sys.executable, "-m", "stuck_report", *args],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-            env=env,
-        )
-
     def write_export(self, tmp_path, rows=None):
         export_path = tmp_path / "export.csv"
         if rows is None:
@@ -298,7 +287,7 @@ class ConfigContractCliTests(unittest.TestCase):
                     sentinel = out_dir / "office-manager-notes.txt"
                     sentinel.write_text("keep me", encoding="utf-8")
 
-                    result = self.run_cli(
+                    result = run_cli(
                         [
                             str(export_path),
                             "--config",
@@ -330,7 +319,7 @@ class ConfigContractCliTests(unittest.TestCase):
                 sentinel = out_dir / "keep.txt"
                 sentinel.write_text("keep me", encoding="utf-8")
 
-                result = self.run_cli(
+                result = run_cli(
                     [
                         str(export_path),
                         "--config",
@@ -359,7 +348,7 @@ class ConfigContractCliTests(unittest.TestCase):
                 config_path = self.write_config(tmp_path, self.valid_config())
                 out_dir = tmp_path / "out"
 
-                result = self.run_cli(
+                result = run_cli(
                     [
                         str(export_path),
                         "--config",
@@ -393,7 +382,7 @@ class ConfigContractCliTests(unittest.TestCase):
                 config_path = self.write_config(tmp_path, self.valid_config())
                 out_dir = tmp_path / "out"
 
-                result = self.run_cli(
+                result = run_cli(
                     [
                         str(export_path),
                         "--config",
@@ -425,7 +414,7 @@ class ConfigContractCliTests(unittest.TestCase):
                     out_dir = tmp_path / "out"
                     before = dt.date.today().isoformat()
 
-                    result = self.run_cli(
+                    result = run_cli(
                         [
                             str(export_path),
                             "--config",
@@ -460,7 +449,7 @@ class ConfigContractCliTests(unittest.TestCase):
             )
             out_dir = tmp_path / "out"
 
-            result = self.run_cli(
+            result = run_cli(
                 [
                     str(export_path),
                     "--out",
@@ -499,7 +488,7 @@ class ConfigContractCliTests(unittest.TestCase):
             export_path = self.write_export(tmp_path)
             self.write_config(tmp_path, self.valid_config())
 
-            result = self.run_cli(
+            result = run_cli(
                 [str(export_path)],
                 cwd=tmp_path,
                 extra_env={"PYTHONPATH": self.pythonpath_with_repo()},
@@ -521,7 +510,7 @@ class ConfigContractCliTests(unittest.TestCase):
             config_path = self.write_config(config_dir, self.valid_config())
             out_dir = tmp_path / "custom-output"
 
-            result = self.run_cli(
+            result = run_cli(
                 [
                     str(export_path),
                     "--config",

@@ -1,25 +1,15 @@
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from stuck_report.ingest import parse_export
+from tests.cli_runner import REPO_ROOT, run_cli
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 MESSY_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "messy_export.csv"
 
 
 class HeaderAndExtraColumnTests(unittest.TestCase):
-    def run_cli(self, args, cwd=REPO_ROOT):
-        return subprocess.run(
-            [sys.executable, "-m", "stuck_report", *args],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-        )
-
     def test_reordered_headers_and_extra_column_are_accepted_and_named(self):
         parsed = parse_export(MESSY_FIXTURE.read_bytes().decode("utf-8"))
 
@@ -36,7 +26,7 @@ class HeaderAndExtraColumnTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp) / "out"
-            result = self.run_cli(
+            result = run_cli(
                 [
                     str(MESSY_FIXTURE),
                     "--config",
@@ -106,7 +96,7 @@ class HeaderAndExtraColumnTests(unittest.TestCase):
                     foreign_file = date_dir / "notes.txt"
                     foreign_file.write_text("keep me", encoding="utf-8")
 
-                    result = self.run_cli(
+                    result = run_cli(
                         [
                             str(export_path),
                             "--config",

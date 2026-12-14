@@ -56,17 +56,19 @@ class ExportIngestionTests(unittest.TestCase):
         self.assertEqual([row.line_number for row in parsed.rows], [3, 5])
         self.assertEqual(parsed.rows[0].candidate_name, "Alice\nAdams")
 
-    def test_extra_columns_are_cleaned_and_named_once(self):
+    def test_extra_columns_are_trimmed_and_exact_duplicates_named_once(self):
         text = (
             "Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score,"
-            " \ufeff Recruiter Notes ,recruiter notes, Other ,\n"
+            " \ufeff Recruiter Notes ,Recruiter Notes,recruiter notes, Other ,\n"
             "Alice Adams,alice@example.com,Plumber,Pat Manager,"
-            "Assessment Completed,2026-11-29,80,first,second,third,\n"
+            "Assessment Completed,2026-11-29,80,first,second,third,fourth,\n"
         )
 
         parsed = parse_export(text)
 
-        self.assertEqual(parsed.extra_columns, ["Recruiter Notes", "Other"])
+        self.assertEqual(
+            parsed.extra_columns, ["Recruiter Notes", "recruiter notes", "Other"]
+        )
 
 
 if __name__ == "__main__":

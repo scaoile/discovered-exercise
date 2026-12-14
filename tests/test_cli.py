@@ -1,26 +1,17 @@
 import html
 import json
 import re
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+from tests.cli_runner import REPO_ROOT, run_cli
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+
 GENERATOR_META = '<meta name="generator" content="stuck-report">'
 
 
 class CliAcceptanceTests(unittest.TestCase):
-    def run_cli(self, args, cwd):
-        return subprocess.run(
-            [sys.executable, "-m", "stuck_report", *args],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-        )
-
     def test_valid_export_generates_manager_pages_and_index(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -66,7 +57,7 @@ class CliAcceptanceTests(unittest.TestCase):
             )
             out_dir = tmp_path / "out"
 
-            result = self.run_cli(
+            result = run_cli(
                 [
                     str(export_path),
                     "--config",
@@ -192,7 +183,7 @@ class CliAcceptanceTests(unittest.TestCase):
             )
             out_dir = tmp_path / "out"
 
-            result = self.run_cli(
+            result = run_cli(
                 [
                     str(export_path),
                     "--config",

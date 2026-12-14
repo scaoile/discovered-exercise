@@ -39,17 +39,17 @@ class ParsedExport:
     extra_columns: List[str] = field(default_factory=list)
 
 
-def _clean_header(value: str) -> str:
+def _trim_header(value: str) -> str:
     previous = None
-    cleaned = value
-    while cleaned != previous:
-        previous = cleaned
-        cleaned = cleaned.strip().strip("\ufeff")
-    return cleaned
+    trimmed = value
+    while trimmed != previous:
+        previous = trimmed
+        trimmed = trimmed.strip().strip("\ufeff")
+    return trimmed
 
 
 def _normalize_header(value: str) -> str:
-    return _clean_header(value).lower()
+    return _trim_header(value).lower()
 
 
 def parse_export(text: str) -> ParsedExport:
@@ -97,14 +97,15 @@ def parse_export(text: str) -> ParsedExport:
     seen_extra_columns = set()
     for cell in header:
         normalized_cell = _normalize_header(cell)
+        trimmed_cell = _trim_header(cell)
         if (
             not normalized_cell
             or normalized_cell in required_normalized
-            or normalized_cell in seen_extra_columns
+            or trimmed_cell in seen_extra_columns
         ):
             continue
-        seen_extra_columns.add(normalized_cell)
-        extra_columns.append(_clean_header(cell))
+        seen_extra_columns.add(trimmed_cell)
+        extra_columns.append(trimmed_cell)
 
     rows: List[ExportRow] = []
     while True:
