@@ -217,7 +217,7 @@ class PolicyIdentityTests(unittest.TestCase):
         self.assertIn("EXTRA-FIRST-VALUE", index_html)
         self.assertIn("EXTRA-SECOND-VALUE", index_html)
 
-    def test_manager_seen_only_on_conflicting_application_is_zero_stuck(self):
+    def test_manager_seen_only_on_conflicting_application_is_not_zero_stuck(self):
         text = "\n".join(
             [
                 HEADER,
@@ -232,7 +232,13 @@ class PolicyIdentityTests(unittest.TestCase):
 
         self.assertEqual(len(outcome.conflicts), 1)
         self.assertEqual(outcome.hiring_manager_lists, [])
-        self.assertEqual(outcome.zero_stuck_hiring_managers, ["Conflict Only Manager"])
+        self.assertEqual(outcome.zero_stuck_hiring_managers, [])
+
+        index_html = render_index(outcome, {})
+        zero_stuck_section = index_html.split(
+            "<h2>No stuck candidates this week</h2>", 1
+        )[1].split("<h2>", 1)[0]
+        self.assertNotIn("Conflict Only Manager", zero_stuck_section)
 
 
 if __name__ == "__main__":

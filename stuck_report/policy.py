@@ -156,7 +156,7 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
     stuck: List[StuckApplication] = []
     data_notes: List[DataNote] = []
     all_hiring_managers: Dict[str, str] = {}
-    for row in unique_rows:
+    for row in single_application_rows:
         hiring_manager_key = row.hiring_manager.strip()
         if hiring_manager_key:
             all_hiring_managers.setdefault(hiring_manager_key, hiring_manager_key)
