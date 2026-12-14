@@ -78,9 +78,9 @@ def _status_score_note(row, status_key: str) -> Optional[DataNote]:
         candidate_name=row.candidate_name,
         email=row.email,
         job_title=row.job_title,
-        hiring_manager=row.hiring_manager.strip(),
+        hiring_manager=row.hiring_manager,
         status=row.status,
-        assessment_score=score,
+        assessment_score=row.assessment_score,
         message=message,
     )
 

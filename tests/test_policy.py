@@ -28,14 +28,16 @@ class PolicyEvaluationAcceptanceTests(unittest.TestCase):
         self.assertEqual(outcome.zero_stuck_hiring_managers, ["Quinn Manager"])
 
         pat_applications = outcome.hiring_manager_lists[0].applications
-        by_candidate_and_job = {
+        by_candidate_and_job_title = {
             (application.candidate_name, application.job_title): application
             for application in pat_applications
         }
 
-        self.assertNotIn(("Boundary Seven", "Plumber"), by_candidate_and_job)
+        self.assertNotIn(
+            ("Boundary Seven", "Plumber"), by_candidate_and_job_title
+        )
 
-        boundary_eight = by_candidate_and_job[("Boundary Eight", "Plumber")]
+        boundary_eight = by_candidate_and_job_title[("Boundary Eight", "Plumber")]
         self.assertEqual(boundary_eight.days_stuck, 8)
         self.assertIn(
             "Stale for 8 days in status (threshold: 7 days)",
@@ -43,7 +45,7 @@ class PolicyEvaluationAcceptanceTests(unittest.TestCase):
         )
         self.assertNotIn("Immediate", boundary_eight.stuck_reason)
 
-        both_reasons = by_candidate_and_job[("Both Reasons", "Plumber")]
+        both_reasons = by_candidate_and_job_title[("Both Reasons", "Plumber")]
         self.assertEqual(both_reasons.days_stuck, 10)
         self.assertIn("Immediate follow-up required", both_reasons.stuck_reason)
         self.assertIn(
@@ -51,16 +53,18 @@ class PolicyEvaluationAcceptanceTests(unittest.TestCase):
             both_reasons.stuck_reason,
         )
 
-        immediate_with_known_date = by_candidate_and_job[("Alice Adams", "Plumber")]
+        immediate_with_known_date = by_candidate_and_job_title[
+            ("Alice Adams", "Plumber")
+        ]
         self.assertEqual(immediate_with_known_date.days_stuck, 1)
         self.assertIn("Immediate follow-up required", immediate_with_known_date.stuck_reason)
         self.assertNotIn("Stale", immediate_with_known_date.stuck_reason)
 
-        missing_score = by_candidate_and_job[("Missing Score", "Plumber")]
+        missing_score = by_candidate_and_job_title[("Missing Score", "Plumber")]
         self.assertEqual(missing_score.status, "Assessment Completed")
         self.assertEqual(missing_score.assessment_score, "")
 
-        send_score = by_candidate_and_job[("Send Score", "Plumber")]
+        send_score = by_candidate_and_job_title[("Send Score", "Plumber")]
         self.assertEqual(send_score.status, "Send Assessment")
         self.assertEqual(send_score.assessment_score, "40")
 

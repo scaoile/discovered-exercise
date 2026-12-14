@@ -70,39 +70,49 @@ def _page(title: str, body_html: str) -> str:
     )
 
 
+def _render_table(columns, rows) -> str:
+    header_cells = "".join(
+        f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>'
+        for column in columns
+    )
+    body_rows = "".join(
+        "<tr>"
+        + "".join(f'<td style="{CELL_STYLE}">{_escape(cell)}</td>' for cell in row)
+        + "</tr>"
+        for row in rows
+    )
+    return (
+        f'<table style="{TABLE_STYLE}">\n'
+        f"<thead><tr>{header_cells}</tr></thead>\n"
+        f"<tbody>{body_rows}</tbody>\n"
+        "</table>"
+    )
+
+
 def render_hiring_manager_page(
     hiring_manager: str, applications: List[StuckApplication], as_of: dt.date
 ) -> str:
-    header_cells = "".join(
-        f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>' for column in COLUMNS
-    )
-    body_rows = []
+    rows = []
     for application in applications:
         days = "unknown" if application.days_stuck is None else str(application.days_stuck)
         score = application.assessment_score.strip()
-        cells = [
-            application.candidate_name,
-            application.email,
-            application.job_title,
-            application.status,
-            application.stuck_reason,
-            days,
-            application.suggested_next_action,
-            score,
-        ]
-        body_rows.append(
-            "<tr>"
-            + "".join(f'<td style="{CELL_STYLE}">{_escape(cell)}</td>' for cell in cells)
-            + "</tr>"
+        rows.append(
+            [
+                application.candidate_name,
+                application.email,
+                application.job_title,
+                application.status,
+                application.stuck_reason,
+                days,
+                application.suggested_next_action,
+                score,
+            ]
         )
 
     body_html = (
         f'<h1 style="{HEADING_STYLE}">Stuck List: {_escape(hiring_manager)}</h1>\n'
         f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(as_of.isoformat())}</p>\n'
-        f'<table style="{TABLE_STYLE}">\n'
-        f"<thead><tr>{header_cells}</tr></thead>\n"
-        f"<tbody>{''.join(body_rows)}</tbody>\n"
-        "</table>"
+        f"{_render_table(COLUMNS, rows)}"
     )
     return _page(f"Stuck List - {hiring_manager}", body_html)
 
@@ -155,9 +165,8 @@ def render_index(
         zero_stuck_html = "<p>None</p>"
 
     if outcome.data_notes:
-        note_header_cells = "".join(
-            f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>'
-            for column in [
+        data_notes_html = _render_table(
+            [
                 "Line",
                 "Candidate",
                 "Email",
@@ -166,33 +175,20 @@ def render_index(
                 "Status",
                 "Assessment Score",
                 "Data Note",
-            ]
-        )
-        note_rows = []
-        for note in outcome.data_notes:
-            note_cells = [
-                note.line_number,
-                note.candidate_name,
-                note.email,
-                note.job_title,
-                note.hiring_manager,
-                note.status,
-                note.assessment_score,
-                note.message,
-            ]
-            note_rows.append(
-                "<tr>"
-                + "".join(
-                    f'<td style="{CELL_STYLE}">{_escape(cell)}</td>'
-                    for cell in note_cells
-                )
-                + "</tr>"
-            )
-        data_notes_html = (
-            f'<table style="{TABLE_STYLE}">\n'
-            f"<thead><tr>{note_header_cells}</tr></thead>\n"
-            f"<tbody>{''.join(note_rows)}</tbody>\n"
-            "</table>"
+            ],
+            [
+                [
+                    note.line_number,
+                    note.candidate_name,
+                    note.email,
+                    note.job_title,
+                    note.hiring_manager,
+                    note.status,
+                    note.assessment_score,
+                    note.message,
+                ]
+                for note in outcome.data_notes
+            ],
         )
     else:
         data_notes_html = "<p>None</p>"
