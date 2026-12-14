@@ -70,10 +70,9 @@ def _page(title: str, body_html: str) -> str:
     )
 
 
-def _render_table(columns, rows) -> str:
+def _render_table(headers: List[str], rows: List[List[object]]) -> str:
     header_cells = "".join(
-        f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>'
-        for column in columns
+        f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>' for column in headers
     )
     body_rows = "".join(
         "<tr>"
@@ -127,6 +126,8 @@ def render_index(
     )
     summary_rows = [
         ("Rows read", str(outcome.rows_read)),
+        ("Exact Duplicates dropped", str(len(outcome.exact_duplicates))),
+        ("Conflicts", str(len(outcome.conflicts))),
         ("Stuck Applications", str(len(outcome.stuck_applications))),
         (
             "Hiring Managers with Stuck Applications",
@@ -193,6 +194,59 @@ def render_index(
     else:
         data_notes_html = "<p>None</p>"
 
+    duplicate_items = "".join(
+        "<li>"
+        f"Line {duplicate.line_number} duplicates line {duplicate.original_line_number}: "
+        f"{_escape(duplicate.candidate_name)} ({_escape(duplicate.email)}), "
+        f"{_escape(duplicate.job_title)}"
+        "</li>"
+        for duplicate in outcome.exact_duplicates
+    )
+    duplicates_html = (
+        f"<ul>{duplicate_items}</ul>" if duplicate_items else "<p>None</p>"
+    )
+
+    conflict_tables = []
+    for conflict in outcome.conflicts:
+        headers = [
+            "Line",
+            "Candidate",
+            "Email",
+            "Job Title",
+            "Hiring Manager",
+            "Status",
+            "Status Date",
+            "Assessment Score",
+        ]
+        has_extra_values = any(
+            any(value for value in row.extra_values) for row in conflict.rows
+        )
+        if has_extra_values:
+            headers.append("Extra Column Values")
+        rows = []
+        for row in conflict.rows:
+            cells = [
+                row.line_number,
+                row.candidate_name,
+                row.email,
+                row.job_title,
+                row.hiring_manager,
+                row.status,
+                row.status_date_raw,
+                row.assessment_score,
+            ]
+            if has_extra_values:
+                cells.append(" | ".join(row.extra_values))
+            rows.append(cells)
+        line_numbers = ", ".join(str(row.line_number) for row in conflict.rows)
+        conflict_tables.append(
+            f"<h3>Conflict at lines {_escape(line_numbers)}</h3>\n"
+            f"{_render_table(headers, rows)}"
+        )
+    conflicts_html = (
+        "\n".join(conflict_tables) if conflict_tables else "<p>None</p>"
+    )
+
     body_html = (
         f'<h1 style="{HEADING_STYLE}">Office Manager Index</h1>\n'
         f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(outcome.as_of.isoformat())}</p>\n'
@@ -204,6 +258,10 @@ def render_index(
         f"<ul>{links_html}</ul>\n"
         "<h2>No stuck candidates this week</h2>\n"
         f"{zero_stuck_html}\n"
+        "<h2>Dropped Exact Duplicates</h2>\n"
+        f"{duplicates_html}\n"
+        "<h2>Conflicts</h2>\n"
+        f"{conflicts_html}\n"
         "<h2>Data Notes</h2>\n"
         f"{data_notes_html}"
     )

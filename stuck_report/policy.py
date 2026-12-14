@@ -1,10 +1,10 @@
 import datetime as dt
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from .config import PolicyConfig
 from .errors import EvaluationError
-from .ingest import ParsedExport
+from .ingest import ExportRow, ParsedExport
 
 
 @dataclass(frozen=True)
@@ -18,6 +18,20 @@ class StuckApplication:
     days_stuck: Optional[int]
     suggested_next_action: str
     assessment_score: str
+
+
+@dataclass(frozen=True)
+class ExactDuplicateDrop:
+    line_number: int
+    original_line_number: int
+    candidate_name: str
+    email: str
+    job_title: str
+
+
+@dataclass(frozen=True)
+class ApplicationConflict:
+    rows: List[ExportRow]
 
 
 @dataclass
@@ -46,6 +60,8 @@ class EvaluationOutcome:
     hiring_manager_lists: List[HiringManagerList] = field(default_factory=list)
     zero_stuck_hiring_managers: List[str] = field(default_factory=list)
     ignored_extra_columns: List[str] = field(default_factory=list)
+    exact_duplicates: List[ExactDuplicateDrop] = field(default_factory=list)
+    conflicts: List[ApplicationConflict] = field(default_factory=list)
     data_notes: List[DataNote] = field(default_factory=list)
 
 
@@ -89,19 +105,69 @@ def _stale_reason(days_stuck: int, stale_days: int) -> str:
     return f"Stale for {days_stuck} days in status (threshold: {stale_days} days)"
 
 
+def _normalize_identity(value: str) -> str:
+    return value.strip().casefold()
+
+
+def _application_key(row: ExportRow) -> Tuple[str, str]:
+    return (_normalize_identity(row.email), _normalize_identity(row.job_title))
+
+
+def _dedupe_and_partition(rows: List[ExportRow]):
+    exact_duplicates: List[ExactDuplicateDrop] = []
+    seen_raw_rows: Dict[Tuple[str, ...], ExportRow] = {}
+    unique_rows: List[ExportRow] = []
+    for row in rows:
+        original = seen_raw_rows.get(row.raw_fields)
+        if original is not None:
+            exact_duplicates.append(
+                ExactDuplicateDrop(
+                    line_number=row.line_number,
+                    original_line_number=original.line_number,
+                    candidate_name=original.candidate_name,
+                    email=original.email,
+                    job_title=original.job_title,
+                )
+            )
+            continue
+        seen_raw_rows[row.raw_fields] = row
+        unique_rows.append(row)
+
+    application_groups: Dict[Tuple[str, str], List[ExportRow]] = {}
+    for row in unique_rows:
+        application_groups.setdefault(_application_key(row), []).append(row)
+
+    conflicts: List[ApplicationConflict] = []
+    single_application_rows: List[ExportRow] = []
+    for group in application_groups.values():
+        if len(group) > 1:
+            conflicts.append(ApplicationConflict(rows=list(group)))
+        else:
+            single_application_rows.append(group[0])
+
+    return exact_duplicates, unique_rows, conflicts, single_application_rows
+
+
 def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> EvaluationOutcome:
+    exact_duplicates, unique_rows, conflicts, single_application_rows = (
+        _dedupe_and_partition(parsed.rows)
+    )
+
     stuck: List[StuckApplication] = []
     data_notes: List[DataNote] = []
     all_hiring_managers: Dict[str, str] = {}
+    for row in unique_rows:
+        hiring_manager_key = row.hiring_manager.strip()
+        if hiring_manager_key:
+            all_hiring_managers.setdefault(hiring_manager_key, hiring_manager_key)
     stuck_hiring_managers = set()
 
-    for row in parsed.rows:
+    for row in single_application_rows:
         hiring_manager_key = row.hiring_manager.strip()
         if not hiring_manager_key:
             raise EvaluationError(
                 f"Row at line {row.line_number} has no Hiring Manager"
             )
-        all_hiring_managers.setdefault(hiring_manager_key, row.hiring_manager.strip())
 
         status_key = row.status.strip()
         rule = config.statuses.get(status_key)
@@ -186,5 +252,7 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
         hiring_manager_lists=hiring_manager_lists,
         zero_stuck_hiring_managers=zero_stuck_hiring_managers,
         ignored_extra_columns=list(parsed.extra_columns),
+        exact_duplicates=exact_duplicates,
+        conflicts=conflicts,
         data_notes=data_notes,
     )

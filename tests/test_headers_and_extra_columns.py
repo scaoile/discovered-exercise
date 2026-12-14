@@ -19,7 +19,7 @@ class HeaderAndExtraColumnTests(unittest.TestCase):
 
         self.assertEqual(parsed.extra_columns, ["Preferred Contact"])
         self.assertEqual(
-            [row.line_number for row in parsed.rows], list(range(2, 21))
+            [row.line_number for row in parsed.rows], list(range(2, 26))
         )
         date_cases = {row.candidate_name: row for row in parsed.rows}
         self.assertEqual(date_cases["Dana Date"].status_date, dt.date(2026, 11, 29))
