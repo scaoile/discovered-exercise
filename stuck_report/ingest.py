@@ -39,8 +39,17 @@ class ParsedExport:
     extra_columns: List[str] = field(default_factory=list)
 
 
+def _clean_header(value: str) -> str:
+    previous = None
+    cleaned = value
+    while cleaned != previous:
+        previous = cleaned
+        cleaned = cleaned.strip().strip("\ufeff")
+    return cleaned
+
+
 def _normalize_header(value: str) -> str:
-    return value.lstrip("\ufeff").strip().lower()
+    return _clean_header(value).lower()
 
 
 def parse_export(text: str) -> ParsedExport:
@@ -63,30 +72,47 @@ def parse_export(text: str) -> ParsedExport:
     missing = [
         name for name in REQUIRED_HEADERS if _normalize_header(name) not in normalized_positions
     ]
-    if missing:
-        raise ExportError(f"Export is missing required header(s): {', '.join(missing)}")
-
     duplicated = [
         name
         for name in REQUIRED_HEADERS
-        if len(normalized_positions[_normalize_header(name)]) > 1
+        if len(normalized_positions.get(_normalize_header(name), [])) > 1
     ]
+    header_problems = []
+    if missing:
+        header_problems.append(
+            f"Export is missing required header(s): {', '.join(missing)}"
+        )
     if duplicated:
-        raise ExportError(f"Export has duplicate required header(s): {', '.join(duplicated)}")
+        header_problems.append(
+            f"Export has duplicate required header(s): {', '.join(duplicated)}"
+        )
+    if header_problems:
+        raise ExportError("; ".join(header_problems))
 
     required_positions = {
         name: normalized_positions[_normalize_header(name)][0] for name in REQUIRED_HEADERS
     }
     required_normalized = {_normalize_header(name) for name in REQUIRED_HEADERS}
-    extra_columns = [
-        cell.strip()
-        for index, cell in enumerate(header)
-        if _normalize_header(cell) not in required_normalized and cell.strip()
-    ]
+    extra_columns: List[str] = []
+    seen_extra_columns = set()
+    for cell in header:
+        normalized_cell = _normalize_header(cell)
+        if (
+            not normalized_cell
+            or normalized_cell in required_normalized
+            or normalized_cell in seen_extra_columns
+        ):
+            continue
+        seen_extra_columns.add(normalized_cell)
+        extra_columns.append(_clean_header(cell))
 
     rows: List[ExportRow] = []
-    for raw_row in reader:
-        line_number = reader.line_num
+    while True:
+        line_number = reader.line_num + 1
+        try:
+            raw_row = next(reader)
+        except StopIteration:
+            break
         if not raw_row:
             continue
         if len(raw_row) != len(header):

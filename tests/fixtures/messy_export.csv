@@ -1,0 +1,4 @@
+﻿  Status , Email ,Candidate Name,Status Date,Job Title,Hiring Manager,Assessment Score, Preferred Contact 
+Assessment Completed,alice@example.com,Alice Adams,2026-11-29,Plumber,Pat Manager,80,EXTRA-CONTACT-ALPHA
+New candidate,bob@example.com,Bob Brown,2026-11-22,Electrician,Pat Manager,,EXTRA-CONTACT-BETA
+Rejected,carol@example.com,Carol Clark,2026-11-01,HVAC Technician,Quinn Manager,70,EXTRA-CONTACT-GAMMA

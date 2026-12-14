@@ -110,6 +110,11 @@ def render_hiring_manager_page(
 def render_index(
     outcome: EvaluationOutcome, hiring_manager_filenames: Dict[str, str]
 ) -> str:
+    ignored_extra_columns = (
+        ", ".join(outcome.ignored_extra_columns)
+        if outcome.ignored_extra_columns
+        else "None"
+    )
     summary_rows = [
         ("Rows read", str(outcome.rows_read)),
         ("Stuck Applications", str(len(outcome.stuck_applications))),
@@ -118,6 +123,7 @@ def render_index(
             str(len(outcome.hiring_manager_lists)),
         ),
         ("Hiring Manager pages generated", str(len(outcome.hiring_manager_lists))),
+        ("Ignored extra columns", ignored_extra_columns),
     ]
     summary_html = "".join(
         "<tr>"
