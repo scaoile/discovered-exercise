@@ -1,0 +1,34 @@
+{
+  "stale_days": 7,
+  "as_of_date": null,
+  "statuses": {
+    "New candidate": {
+      "stuck": "stale",
+      "action": "Contact candidate and send assessment, or close if no longer active"
+    },
+    "Send Assessment": {
+      "stuck": "stale",
+      "action": "Remind candidate to complete assessment; close if unresponsive"
+    },
+    "Assessment Completed": {
+      "stuck": "immediate",
+      "action": "Call candidate to schedule interview"
+    },
+    "Interview Requested": {
+      "stuck": "immediate",
+      "action": "Follow up on the interview invitation and help them book"
+    },
+    "Interview Scheduled": {
+      "stuck": "stale",
+      "action": "Confirm the interview took place and update the status"
+    },
+    "Offer Sent": {
+      "stuck": "stale",
+      "action": "Follow up on the offer and update the status"
+    },
+    "Rejected": {
+      "stuck": "never",
+      "action": null
+    }
+  }
+}

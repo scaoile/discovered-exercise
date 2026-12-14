@@ -1,0 +1,148 @@
+import datetime as dt
+import html
+import re
+import unicodedata
+from typing import Dict, List
+
+from .policy import EvaluationOutcome, StuckApplication
+
+
+GENERATOR_MARKER = "stuck-report"
+GENERATOR_META = f'<meta name="generator" content="{GENERATOR_MARKER}">'
+
+BODY_STYLE = "font-family: Arial, sans-serif; color: #222; margin: 24px;"
+HEADING_STYLE = "font-size: 20px; margin: 0 0 8px;"
+PARAGRAPH_STYLE = "margin: 0 0 16px;"
+TABLE_STYLE = "border-collapse: collapse; width: 100%; font-size: 14px;"
+CELL_STYLE = "border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top;"
+HEADER_CELL_STYLE = CELL_STYLE + " background-color: #f2f2f2;"
+
+COLUMNS = [
+    "Candidate",
+    "Email",
+    "Job Title",
+    "Status",
+    "Stuck Reason",
+    "Days Stuck",
+    "Suggested Next Action",
+    "Assessment Score",
+]
+
+
+def _escape(value) -> str:
+    return html.escape("" if value is None else str(value), quote=True)
+
+
+def _slugify_hiring_manager(name: str) -> str:
+    normalized = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
+    return slug or "manager"
+
+
+def build_hiring_manager_filenames(hiring_manager_lists) -> Dict[str, str]:
+    filenames: Dict[str, str] = {}
+    used = {"index"}
+    for hiring_manager_list in hiring_manager_lists:
+        base = _slugify_hiring_manager(hiring_manager_list.hiring_manager)
+        candidate = base
+        suffix = 2
+        while candidate in used:
+            candidate = f"{base}-{suffix}"
+            suffix += 1
+        used.add(candidate)
+        filenames[hiring_manager_list.hiring_manager] = f"{candidate}.html"
+    return filenames
+
+
+def _page(title: str, body_html: str) -> str:
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '<meta charset="utf-8">\n'
+        f"{GENERATOR_META}\n"
+        f"<title>{_escape(title)}</title>\n"
+        "</head>\n"
+        f'<body style="{BODY_STYLE}">\n'
+        f"{body_html}\n"
+        "</body>\n"
+        "</html>\n"
+    )
+
+
+def render_hiring_manager_page(
+    hiring_manager: str, applications: List[StuckApplication], as_of: dt.date
+) -> str:
+    header_cells = "".join(
+        f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>' for column in COLUMNS
+    )
+    body_rows = []
+    for application in applications:
+        days = "unknown" if application.days_stuck is None else str(application.days_stuck)
+        score = application.assessment_score.strip()
+        cells = [
+            application.candidate_name,
+            application.email,
+            application.job_title,
+            application.status,
+            application.stuck_reason,
+            days,
+            application.suggested_next_action,
+            score,
+        ]
+        body_rows.append(
+            "<tr>"
+            + "".join(f'<td style="{CELL_STYLE}">{_escape(cell)}</td>' for cell in cells)
+            + "</tr>"
+        )
+
+    body_html = (
+        f'<h1 style="{HEADING_STYLE}">Stuck List: {_escape(hiring_manager)}</h1>\n'
+        f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(as_of.isoformat())}</p>\n'
+        f'<table style="{TABLE_STYLE}">\n'
+        f"<thead><tr>{header_cells}</tr></thead>\n"
+        f"<tbody>{''.join(body_rows)}</tbody>\n"
+        "</table>"
+    )
+    return _page(f"Stuck List - {hiring_manager}", body_html)
+
+
+def render_index(
+    outcome: EvaluationOutcome, hiring_manager_filenames: Dict[str, str]
+) -> str:
+    summary_rows = [
+        ("Rows read", str(outcome.rows_read)),
+        ("Stuck Applications", str(len(outcome.stuck_applications))),
+        (
+            "Hiring Managers with Stuck Applications",
+            str(len(outcome.hiring_manager_lists)),
+        ),
+        ("Hiring Manager pages generated", str(len(outcome.hiring_manager_lists))),
+    ]
+    summary_html = "".join(
+        "<tr>"
+        f'<th style="{HEADER_CELL_STYLE}">{_escape(label)}</th>'
+        f'<td style="{CELL_STYLE}">{_escape(value)}</td>'
+        "</tr>"
+        for label, value in summary_rows
+    )
+
+    links_html = "".join(
+        "<li>"
+        f'<a href="{_escape(hiring_manager_filenames[hiring_manager_list.hiring_manager])}">'
+        f"{_escape(hiring_manager_list.hiring_manager)}</a>"
+        "</li>"
+        for hiring_manager_list in outcome.hiring_manager_lists
+    )
+
+    body_html = (
+        f'<h1 style="{HEADING_STYLE}">Office Manager Index</h1>\n'
+        f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(outcome.as_of.isoformat())}</p>\n'
+        f'<h2>Run Summary</h2>\n'
+        f'<table style="{TABLE_STYLE}">\n'
+        f"<tbody>{summary_html}</tbody>\n"
+        "</table>\n"
+        "<h2>Stuck Lists</h2>\n"
+        f"<ul>{links_html}</ul>"
+    )
+    return _page("Office Manager Index", body_html)

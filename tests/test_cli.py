@@ -1,0 +1,214 @@
+import html
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+GENERATOR_META = '<meta name="generator" content="stuck-report">'
+
+
+class CliAcceptanceTests(unittest.TestCase):
+    def run_cli(self, args, cwd):
+        return subprocess.run(
+            [sys.executable, "-m", "stuck_report", *args],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_valid_export_generates_manager_pages_and_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            export_path = tmp_path / "export.csv"
+            export_path.write_text(
+                "\n".join(
+                    [
+                        "Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score",
+                        "Alice Adams,alice@example.com,Plumber,Pat Manager,Assessment Completed,2026-11-29,80",
+                        "Bob Brown,bob@example.com,Electrician,Pat Manager,New candidate,2026-11-22,",
+                        "Carol Clark,carol@example.com,HVAC Technician,Pat Manager,New candidate,2026-11-23,",
+                        "Dan Diaz,dan@example.com,Plumber,Quinn Manager,Interview Requested,2026-11-30,65",
+                        "Eve Evans,eve@example.com,Plumber,Quinn Manager,Rejected,2026-11-01,",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            config_path = tmp_path / "config.json"
+            config_path.write_text(
+                json.dumps(
+                    {
+                        "stale_days": 7,
+                        "as_of_date": "2026-11-30",
+                        "statuses": {
+                            "New candidate": {
+                                "stuck": "stale",
+                                "action": "Contact candidate and send assessment, or close if no longer active",
+                            },
+                            "Assessment Completed": {
+                                "stuck": "immediate",
+                                "action": "Call candidate to schedule interview",
+                            },
+                            "Interview Requested": {
+                                "stuck": "immediate",
+                                "action": "Follow up on the interview invitation and help them book",
+                            },
+                            "Rejected": {"stuck": "never", "action": None},
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_dir = tmp_path / "out"
+
+            result = self.run_cli(
+                [
+                    str(export_path),
+                    "--config",
+                    str(config_path),
+                    "--out",
+                    str(out_dir),
+                ],
+                cwd=REPO_ROOT,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+            date_dir = out_dir / "2026-11-30"
+            index_path = date_dir / "index.html"
+            pat_path = date_dir / "pat-manager.html"
+            quinn_path = date_dir / "quinn-manager.html"
+
+            self.assertTrue(index_path.is_file())
+            self.assertTrue(pat_path.is_file())
+            self.assertTrue(quinn_path.is_file())
+            self.assertEqual(
+                sorted(p.name for p in date_dir.iterdir()),
+                ["index.html", "pat-manager.html", "quinn-manager.html"],
+            )
+
+            self.assertIn(str(index_path), result.stdout)
+            self.assertIn("Stuck Applications", result.stdout)
+
+            index_html = index_path.read_text(encoding="utf-8")
+            self.assertIn(GENERATOR_META, index_html)
+            self.assertIn('href="pat-manager.html"', index_html)
+            self.assertIn('href="quinn-manager.html"', index_html)
+            self.assertIn("2026-11-30", index_html)
+            self.assertIn("Run Summary", index_html)
+            self.assertIn("Stuck Applications", index_html)
+            self.assertIn("Hiring Manager", index_html)
+
+            pat_html = pat_path.read_text(encoding="utf-8")
+            self.assertIn(GENERATOR_META, pat_html)
+            self.assertIn("Pat Manager", pat_html)
+            self.assertIn("2026-11-30", pat_html)
+            for column in [
+                "Candidate",
+                "Email",
+                "Job Title",
+                "Status",
+                "Stuck Reason",
+                "Days Stuck",
+                "Suggested Next Action",
+                "Assessment Score",
+            ]:
+                self.assertIn(column, pat_html)
+            self.assertIn("Alice Adams", pat_html)
+            self.assertIn("alice@example.com", pat_html)
+            self.assertIn("Plumber", pat_html)
+            self.assertIn("Assessment Completed", pat_html)
+            self.assertIn("Immediate follow-up required", pat_html)
+            self.assertIn("Call candidate to schedule interview", pat_html)
+            self.assertIn(">80<", pat_html)
+            self.assertIn("Bob Brown", pat_html)
+            self.assertIn("New candidate", pat_html)
+            self.assertIn("Stale for 8 days in status (threshold: 7 days)", pat_html)
+            self.assertIn("Contact candidate and send assessment, or close if no longer active", pat_html)
+            self.assertIn(">8<", pat_html)
+            self.assertNotIn("Carol Clark", pat_html)
+            self.assertNotIn("Eve Evans", pat_html)
+
+            bob_row = re.search(r"<tr>.*?Bob Brown.*?</tr>", pat_html, re.S)
+            self.assertIsNotNone(bob_row)
+            bob_cells = [
+                html.unescape(cell)
+                for cell in re.findall(r"<td[^>]*>(.*?)</td>", bob_row.group(0), re.S)
+            ]
+            self.assertEqual(bob_cells[-1], "")
+
+            quinn_html = quinn_path.read_text(encoding="utf-8")
+            self.assertIn("Dan Diaz", quinn_html)
+            self.assertIn("Interview Requested", quinn_html)
+            self.assertIn("Follow up on the interview invitation and help them book", quinn_html)
+            self.assertIn(">65<", quinn_html)
+            self.assertNotIn("Eve Evans", quinn_html)
+
+            for page_html in [index_html, pat_html, quinn_html]:
+                lowered = page_html.lower()
+                self.assertIn("<meta charset=\"utf-8\">", lowered)
+                self.assertNotIn("<script", lowered)
+                self.assertNotIn("<link", lowered)
+                self.assertNotIn("http://", lowered)
+                self.assertNotIn("https://", lowered)
+                self.assertNotIn(" src=", lowered)
+                self.assertIn("style=", lowered)
+
+    def test_non_string_stuck_kind_is_a_plain_english_config_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            export_path = tmp_path / "export.csv"
+            export_path.write_text(
+                "\n".join(
+                    [
+                        "Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score",
+                        "Alice Adams,alice@example.com,Plumber,Pat Manager,Assessment Completed,2026-11-29,80",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            config_path = tmp_path / "config.json"
+            config_path.write_text(
+                json.dumps(
+                    {
+                        "stale_days": 7,
+                        "as_of_date": "2026-11-30",
+                        "statuses": {
+                            "Assessment Completed": {
+                                "stuck": [],
+                                "action": "Call candidate to schedule interview",
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_dir = tmp_path / "out"
+
+            result = self.run_cli(
+                [
+                    str(export_path),
+                    "--config",
+                    str(config_path),
+                    "--out",
+                    str(out_dir),
+                ],
+                cwd=REPO_ROOT,
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertIn("Assessment Completed", result.stderr)
+            self.assertIn("stuck", result.stderr.lower())
+            self.assertFalse(out_dir.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
