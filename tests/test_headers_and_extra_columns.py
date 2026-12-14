@@ -1,6 +1,6 @@
+import datetime as dt
 import tempfile
 import unittest
-import datetime as dt
 from pathlib import Path
 
 from stuck_report.ingest import parse_export
@@ -24,10 +24,15 @@ class HeaderAndExtraColumnTests(unittest.TestCase):
         date_cases = {row.candidate_name: row for row in parsed.rows}
         self.assertEqual(date_cases["Dana Date"].status_date, dt.date(2026, 11, 29))
         self.assertEqual(date_cases["Evan Example"].status_date, dt.date(2026, 11, 29))
-        self.assertEqual(date_cases["Frank Future"].status_date_error_kind, "future")
-        self.assertEqual(date_cases["Gina Guess"].status_date_error_kind, "ambiguous")
-        self.assertEqual(date_cases["Hank Holiday"].status_date_error_kind, "invalid")
-        self.assertEqual(date_cases["Iris Invalid"].status_date_error_kind, "unsupported")
+        for name, expected_fragment in [
+            ("Frank Future", "future"),
+            ("Gina Guess", "day-first"),
+            ("Hank Holiday", "invalid calendar date"),
+            ("Iris Invalid", "unsupported Status Date format"),
+        ]:
+            with self.subTest(name=name):
+                self.assertIsNone(date_cases[name].status_date)
+                self.assertIn(expected_fragment, date_cases[name].status_date_error)
         alice = parsed.rows[0]
         self.assertEqual(alice.candidate_name, "Alice Adams")
         self.assertEqual(alice.email, "alice@example.com")

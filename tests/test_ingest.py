@@ -103,35 +103,29 @@ class ExportIngestionTests(unittest.TestCase):
                 row = by_name[name]
                 self.assertEqual(row.status_date, expected_date)
                 self.assertIsNone(row.status_date_error)
-                self.assertIsNone(row.status_date_error_kind)
 
         blank = by_name["Eve Blank"]
         self.assertIsNone(blank.status_date)
         self.assertIsNone(blank.status_date_error)
-        self.assertIsNone(blank.status_date_error_kind)
         self.assertEqual(blank.status_date_raw, "   ")
 
         expected_errors = {
-            "Frank Invalid": ("invalid", "2026-02-30"),
-            "Gina Unsupported": ("unsupported", "November 29 2026"),
-            "Hank Ambiguous": ("ambiguous", "29/11/2026"),
-            "Ivan Future": ("future", "2026-12-01"),
+            "Frank Invalid": ("invalid calendar date", "2026-02-30", 7),
+            "Gina Unsupported": ("unsupported Status Date format", "November 29 2026", 8),
+            "Hank Ambiguous": ("day-first", "29/11/2026", 9),
+            "Ivan Future": ("future Status Date", "2026-12-01", 10),
         }
-        for name, (kind, raw_value) in expected_errors.items():
+        for name, (message_fragment, raw_value, line_number) in expected_errors.items():
             with self.subTest(name=name):
                 row = by_name[name]
                 self.assertIsNone(row.status_date)
-                self.assertEqual(row.status_date_error_kind, kind)
+                self.assertIn(message_fragment, row.status_date_error)
                 self.assertIn(raw_value, row.status_date_error)
                 self.assertEqual(row.status_date_raw, raw_value)
-                self.assertGreaterEqual(row.line_number, 2)
+                self.assertEqual(row.line_number, line_number)
                 self.assertTrue(row.email)
                 self.assertTrue(row.job_title)
                 self.assertTrue(row.hiring_manager)
-
-        ambiguous = by_name["Hank Ambiguous"]
-        self.assertIn("day-first", ambiguous.status_date_error)
-        self.assertNotEqual(ambiguous.status_date, dt.date(2026, 11, 29))
 
 
 if __name__ == "__main__":
