@@ -4,7 +4,7 @@ import io
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
-from .dates import parse_status_date
+from .dates import DateParseError, parse_status_date
 from .errors import ExportError
 
 
@@ -31,6 +31,7 @@ class ExportRow:
     status_date: Optional[dt.date]
     status_date_error: Optional[str]
     assessment_score: str
+    status_date_error_kind: Optional[str] = None
 
 
 @dataclass
@@ -52,7 +53,7 @@ def _normalize_header(value: str) -> str:
     return _trim_header(value).lower()
 
 
-def parse_export(text: str) -> ParsedExport:
+def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
     if not text.strip():
         raise ExportError("Export is empty: no CSV header row was found")
 
@@ -125,11 +126,13 @@ def parse_export(text: str) -> ParsedExport:
         status_date_raw = raw_row[required_positions["Status Date"]]
         status_date = None
         status_date_error = None
+        status_date_error_kind = None
         if status_date_raw.strip():
             try:
-                status_date = parse_status_date(status_date_raw)
-            except ValueError as exc:
+                status_date = parse_status_date(status_date_raw, as_of=as_of)
+            except DateParseError as exc:
                 status_date_error = str(exc)
+                status_date_error_kind = exc.kind
 
         rows.append(
             ExportRow(
@@ -143,6 +146,7 @@ def parse_export(text: str) -> ParsedExport:
                 status_date=status_date,
                 status_date_error=status_date_error,
                 assessment_score=raw_row[required_positions["Assessment Score"]],
+                status_date_error_kind=status_date_error_kind,
             )
         )
 

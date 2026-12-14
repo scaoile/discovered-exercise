@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import datetime as dt
 from pathlib import Path
 
 from stuck_report.ingest import parse_export
@@ -11,10 +12,22 @@ MESSY_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "messy_export.csv
 
 class HeaderAndExtraColumnTests(unittest.TestCase):
     def test_reordered_headers_and_extra_column_are_accepted_and_named(self):
-        parsed = parse_export(MESSY_FIXTURE.read_bytes().decode("utf-8"))
+        parsed = parse_export(
+            MESSY_FIXTURE.read_bytes().decode("utf-8"),
+            as_of=dt.date(2026, 11, 30),
+        )
 
         self.assertEqual(parsed.extra_columns, ["Preferred Contact"])
-        self.assertEqual([row.line_number for row in parsed.rows], [2, 3, 4])
+        self.assertEqual(
+            [row.line_number for row in parsed.rows], list(range(2, 11))
+        )
+        date_cases = {row.candidate_name: row for row in parsed.rows}
+        self.assertEqual(date_cases["Dana Date"].status_date, dt.date(2026, 11, 29))
+        self.assertEqual(date_cases["Evan Example"].status_date, dt.date(2026, 11, 29))
+        self.assertEqual(date_cases["Frank Future"].status_date_error_kind, "future")
+        self.assertEqual(date_cases["Gina Guess"].status_date_error_kind, "ambiguous")
+        self.assertEqual(date_cases["Hank Holiday"].status_date_error_kind, "invalid")
+        self.assertEqual(date_cases["Iris Invalid"].status_date_error_kind, "unsupported")
         alice = parsed.rows[0]
         self.assertEqual(alice.candidate_name, "Alice Adams")
         self.assertEqual(alice.email, "alice@example.com")

@@ -64,7 +64,7 @@ def run(args) -> int:
     except (OSError, UnicodeError) as exc:
         raise ExportError(f"could not read Export file {export_path}: {exc}") from None
 
-    parsed = parse_export(export_text)
+    parsed = parse_export(export_text, as_of=as_of)
     outcome = evaluate(parsed, config, as_of)
 
     hiring_manager_filenames = build_hiring_manager_filenames(

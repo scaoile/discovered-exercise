@@ -1,3 +1,4 @@
+import datetime as dt
 import unittest
 
 from stuck_report.errors import ExportError
@@ -69,6 +70,68 @@ class ExportIngestionTests(unittest.TestCase):
         self.assertEqual(
             parsed.extra_columns, ["Recruiter Notes", "recruiter notes", "Other"]
         )
+
+    def test_status_date_formats_and_invalid_dates(self):
+        header = (
+            "Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score"
+        )
+        rows = [
+            "Alice ISO,alice@example.com,Plumber,Pat Manager,Assessment Completed, 2026-11-29 ,80",
+            "Bob English,bob@example.com,Plumber,Pat Manager,Assessment Completed, 29 Nov 2026 ,80",
+            "Cara US,cara@example.com,Plumber,Pat Manager,Assessment Completed, 11/29/2026 ,80",
+            "Dana Single, dana@example.com ,Plumber,Pat Manager,Assessment Completed,11/9/2026,80",
+            "Eve Blank,eve@example.com,Plumber,Pat Manager,Assessment Completed,   ,80",
+            "Frank Invalid,frank@example.com,Plumber,Pat Manager,Assessment Completed,2026-02-30,80",
+            "Gina Unsupported,gina@example.com,Plumber,Pat Manager,Assessment Completed,November 29 2026,80",
+            "Hank Ambiguous,hank@example.com,Plumber,Pat Manager,Assessment Completed,29/11/2026,80",
+            "Ivan Future,ivan@example.com,Plumber,Pat Manager,Assessment Completed,2026-12-01,80",
+        ]
+        text = "\n".join([header, *rows]) + "\n"
+
+        parsed = parse_export(text, as_of=dt.date(2026, 11, 30))
+
+        self.assertEqual(len(parsed.rows), len(rows))
+        expected_same_date = {
+            "Alice ISO": dt.date(2026, 11, 29),
+            "Bob English": dt.date(2026, 11, 29),
+            "Cara US": dt.date(2026, 11, 29),
+            "Dana Single": dt.date(2026, 11, 9),
+        }
+        by_name = {row.candidate_name: row for row in parsed.rows}
+        for name, expected_date in expected_same_date.items():
+            with self.subTest(name=name):
+                row = by_name[name]
+                self.assertEqual(row.status_date, expected_date)
+                self.assertIsNone(row.status_date_error)
+                self.assertIsNone(row.status_date_error_kind)
+
+        blank = by_name["Eve Blank"]
+        self.assertIsNone(blank.status_date)
+        self.assertIsNone(blank.status_date_error)
+        self.assertIsNone(blank.status_date_error_kind)
+        self.assertEqual(blank.status_date_raw, "   ")
+
+        expected_errors = {
+            "Frank Invalid": ("invalid", "2026-02-30"),
+            "Gina Unsupported": ("unsupported", "November 29 2026"),
+            "Hank Ambiguous": ("ambiguous", "29/11/2026"),
+            "Ivan Future": ("future", "2026-12-01"),
+        }
+        for name, (kind, raw_value) in expected_errors.items():
+            with self.subTest(name=name):
+                row = by_name[name]
+                self.assertIsNone(row.status_date)
+                self.assertEqual(row.status_date_error_kind, kind)
+                self.assertIn(raw_value, row.status_date_error)
+                self.assertEqual(row.status_date_raw, raw_value)
+                self.assertGreaterEqual(row.line_number, 2)
+                self.assertTrue(row.email)
+                self.assertTrue(row.job_title)
+                self.assertTrue(row.hiring_manager)
+
+        ambiguous = by_name["Hank Ambiguous"]
+        self.assertIn("day-first", ambiguous.status_date_error)
+        self.assertNotEqual(ambiguous.status_date, dt.date(2026, 11, 29))
 
 
 if __name__ == "__main__":
