@@ -13,3 +13,13 @@ Assessment Completed,jordan@example.com,Jordan Conflict,2026-11-29,Plumber,Pat M
 New candidate,jordan@example.com,Jordan Conflict,2026-11-25,Plumber,Pat Manager,80,EXTRA-CONTACT-LAMBDA
 Assessment Completed,mia@example.com,Mia Multi,2026-11-29,Plumber,Pat Manager,80,EXTRA-CONTACT-MU
 New candidate,mia@example.com,Mia Multi,2026-11-22,HVAC Technician,Pat Manager,,EXTRA-CONTACT-NU
+New candidate,boundary7@example.com,Boundary Seven,2026-11-23,Plumber,Pat Manager,,EXTRA-CONTACT-KAPPA
+New candidate,boundary8@example.com,Boundary Eight,2026-11-22,Plumber,Pat Manager,,EXTRA-CONTACT-LAMBDA
+Assessment Completed,both@example.com,Both Reasons,2026-11-20,Plumber,Pat Manager,85,EXTRA-CONTACT-MU
+Assessment Completed,missing@example.com,Missing Score,2026-11-30,Plumber,Pat Manager,,EXTRA-CONTACT-NU
+New candidate,newscore@example.com,New Score,2026-11-29,Electrician,Quinn Manager,55,EXTRA-CONTACT-XI
+Send Assessment,sendscore@example.com,Send Score,2026-11-22,Plumber,Pat Manager,40,EXTRA-CONTACT-OMICRON
+Assessment Completed,zara@example.com,Zara Zed,2026-11-30,Plumber,Pat Manager,80,EXTRA-CONTACT-PI
+Assessment Completed,adam@example.com,adam ant,2026-11-30,Plumber,Pat Manager,80,EXTRA-CONTACT-RHO
+Interview Requested,tie@example.com,Tie Break,2026-11-30,Plumber,Pat Manager,70,EXTRA-CONTACT-SIGMA
+Interview Requested,tie@example.com,Tie Break,2026-11-30,Electrician,Pat Manager,70,EXTRA-CONTACT-TAU

@@ -40,6 +40,18 @@ class HiringManagerList:
     applications: List[StuckApplication]
 
 
+@dataclass(frozen=True)
+class DataNote:
+    line_number: int
+    candidate_name: str
+    email: str
+    job_title: str
+    hiring_manager: str
+    status: str
+    assessment_score: str
+    message: str
+
+
 @dataclass
 class EvaluationOutcome:
     as_of: dt.date
@@ -50,6 +62,7 @@ class EvaluationOutcome:
     ignored_extra_columns: List[str] = field(default_factory=list)
     exact_duplicates: List[ExactDuplicateDrop] = field(default_factory=list)
     conflicts: List[ApplicationConflict] = field(default_factory=list)
+    data_notes: List[DataNote] = field(default_factory=list)
 
 
 def _sort_key(application: StuckApplication):
@@ -57,9 +70,39 @@ def _sort_key(application: StuckApplication):
     return (
         days is None,
         -(days if days is not None else 0),
-        application.candidate_name.lower(),
-        application.job_title.lower(),
+        application.candidate_name.casefold(),
+        application.job_title.casefold(),
     )
+
+
+def _status_score_note(row, status_key: str) -> Optional[DataNote]:
+    score = row.assessment_score.strip()
+    if status_key == "Assessment Completed" and not score:
+        message = (
+            "Status/score mismatch: Status 'Assessment Completed' has a blank "
+            "Assessment Score"
+        )
+    elif status_key in {"New candidate", "Send Assessment"} and score:
+        message = (
+            f"Status/score mismatch: Status '{status_key}' has an Assessment "
+            f"Score of {score}"
+        )
+    else:
+        return None
+    return DataNote(
+        line_number=row.line_number,
+        candidate_name=row.candidate_name,
+        email=row.email,
+        job_title=row.job_title,
+        hiring_manager=row.hiring_manager,
+        status=row.status,
+        assessment_score=row.assessment_score,
+        message=message,
+    )
+
+
+def _stale_reason(days_stuck: int, stale_days: int) -> str:
+    return f"Stale for {days_stuck} days in status (threshold: {stale_days} days)"
 
 
 def _normalize_identity(value: str) -> str:
@@ -111,6 +154,7 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
     )
 
     stuck: List[StuckApplication] = []
+    data_notes: List[DataNote] = []
     all_hiring_managers: Dict[str, str] = {}
     for row in unique_rows:
         hiring_manager_key = row.hiring_manager.strip()
@@ -131,30 +175,32 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
             raise EvaluationError(
                 f"Row at line {row.line_number} has Unknown Status {status_key!r}"
             )
+
+        note = _status_score_note(row, status_key)
+        if note is not None:
+            data_notes.append(note)
+
         if rule.stuck == "never":
             continue
 
+        days_stuck: Optional[int] = None
+        if row.status_date is not None:
+            days_stuck = (as_of - row.status_date).days
+
+        reasons: List[str] = []
         if rule.stuck == "immediate":
-            if row.status_date is not None:
-                days_stuck: Optional[int] = (as_of - row.status_date).days
-            else:
-                days_stuck = None
-            stuck_reason = f"Immediate follow-up required (status: {status_key})"
             is_stuck = True
+            reasons.append(f"Immediate follow-up required (status: {status_key})")
+            if days_stuck is not None and days_stuck > config.stale_days:
+                reasons.append(_stale_reason(days_stuck, config.stale_days))
         else:
-            if row.status_date is None:
+            if days_stuck is None:
                 raise EvaluationError(
                     f"Row at line {row.line_number} has no usable Status Date"
                 )
-            days_stuck = (as_of - row.status_date).days
-            if days_stuck > config.stale_days:
-                is_stuck = True
-                stuck_reason = (
-                    f"Stale for {days_stuck} days in status "
-                    f"(threshold: {config.stale_days} days)"
-                )
-            else:
-                is_stuck = False
+            is_stuck = days_stuck > config.stale_days
+            if is_stuck:
+                reasons.append(_stale_reason(days_stuck, config.stale_days))
 
         if not is_stuck:
             continue
@@ -165,7 +211,7 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
             job_title=row.job_title,
             hiring_manager=row.hiring_manager,
             status=row.status,
-            stuck_reason=stuck_reason,
+            stuck_reason="; ".join(reasons),
             days_stuck=days_stuck,
             suggested_next_action=rule.action or "",
             assessment_score=row.assessment_score,
@@ -179,7 +225,7 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
         grouped_by_hiring_manager.setdefault(hiring_manager_key, []).append(application)
 
     hiring_manager_lists: List[HiringManagerList] = []
-    for hiring_manager_key in sorted(grouped_by_hiring_manager, key=str.lower):
+    for hiring_manager_key in sorted(grouped_by_hiring_manager, key=str.casefold):
         applications = sorted(
             grouped_by_hiring_manager[hiring_manager_key], key=_sort_key
         )
@@ -196,7 +242,7 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
             for key in all_hiring_managers
             if key not in stuck_hiring_managers
         ),
-        key=str.lower,
+        key=str.casefold,
     )
 
     return EvaluationOutcome(
@@ -208,4 +254,5 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
         ignored_extra_columns=list(parsed.extra_columns),
         exact_duplicates=exact_duplicates,
         conflicts=conflicts,
+        data_notes=data_notes,
     )

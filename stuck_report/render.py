@@ -134,6 +134,11 @@ def render_index(
             str(len(outcome.hiring_manager_lists)),
         ),
         ("Hiring Manager pages generated", str(len(outcome.hiring_manager_lists))),
+        (
+            "Zero-stuck Hiring Managers",
+            str(len(outcome.zero_stuck_hiring_managers)),
+        ),
+        ("Data Notes", str(len(outcome.data_notes))),
         ("Ignored extra columns", ignored_extra_columns),
     ]
     summary_html = "".join(
@@ -151,6 +156,43 @@ def render_index(
         "</li>"
         for hiring_manager_list in outcome.hiring_manager_lists
     )
+
+    if outcome.zero_stuck_hiring_managers:
+        zero_stuck_html = "<ul>" + "".join(
+            f"<li>{_escape(hiring_manager)}</li>"
+            for hiring_manager in outcome.zero_stuck_hiring_managers
+        ) + "</ul>"
+    else:
+        zero_stuck_html = "<p>None</p>"
+
+    if outcome.data_notes:
+        data_notes_html = _render_table(
+            [
+                "Line",
+                "Candidate",
+                "Email",
+                "Job Title",
+                "Hiring Manager",
+                "Status",
+                "Assessment Score",
+                "Data Note",
+            ],
+            [
+                [
+                    note.line_number,
+                    note.candidate_name,
+                    note.email,
+                    note.job_title,
+                    note.hiring_manager,
+                    note.status,
+                    note.assessment_score,
+                    note.message,
+                ]
+                for note in outcome.data_notes
+            ],
+        )
+    else:
+        data_notes_html = "<p>None</p>"
 
     duplicate_items = "".join(
         "<li>"
@@ -214,9 +256,13 @@ def render_index(
         "</table>\n"
         "<h2>Stuck Lists</h2>\n"
         f"<ul>{links_html}</ul>\n"
+        "<h2>No stuck candidates this week</h2>\n"
+        f"{zero_stuck_html}\n"
         "<h2>Dropped Exact Duplicates</h2>\n"
         f"{duplicates_html}\n"
         "<h2>Conflicts</h2>\n"
-        f"{conflicts_html}"
+        f"{conflicts_html}\n"
+        "<h2>Data Notes</h2>\n"
+        f"{data_notes_html}"
     )
     return _page("Office Manager Index", body_html)
