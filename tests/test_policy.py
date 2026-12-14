@@ -5,6 +5,7 @@ from pathlib import Path
 from stuck_report.config import load_config
 from stuck_report.ingest import parse_export
 from stuck_report.policy import evaluate
+from stuck_report.render import render_index
 from tests.cli_runner import REPO_ROOT
 
 
@@ -15,13 +16,14 @@ HEADER = (
 )
 
 
-def evaluate_fixture():
-    parsed = parse_export(
-        MESSY_FIXTURE.read_bytes().decode("utf-8"),
-        as_of=AS_OF,
-    )
+def evaluate_text(text):
+    parsed = parse_export(text, as_of=AS_OF)
     config = load_config(REPO_ROOT / "config.json")
     return evaluate(parsed, config, AS_OF)
+
+
+def evaluate_fixture():
+    return evaluate_text(MESSY_FIXTURE.read_bytes().decode("utf-8"))
 
 
 class PolicyIdentityTests(unittest.TestCase):
@@ -49,6 +51,8 @@ class PolicyIdentityTests(unittest.TestCase):
         self.assertEqual(conflict.rows[1].job_title, "Plumber")
         self.assertEqual(conflict.rows[1].hiring_manager, "Pat Manager")
         self.assertEqual(conflict.rows[1].assessment_score, "80")
+        self.assertEqual(conflict.rows[0].extra_values, ("EXTRA-CONTACT-KAPPA",))
+        self.assertEqual(conflict.rows[1].extra_values, ("EXTRA-CONTACT-LAMBDA",))
 
         stuck_pairs = [(app.email, app.job_title) for app in outcome.stuck_applications]
         self.assertEqual(stuck_pairs.count(("alice@example.com", "Plumber")), 1)
@@ -72,10 +76,8 @@ class PolicyIdentityTests(unittest.TestCase):
                 "New candidate,2026-11-22,",
             ]
         ) + "\n"
-        parsed = parse_export(text, as_of=AS_OF)
-        config = load_config(REPO_ROOT / "config.json")
 
-        outcome = evaluate(parsed, config, AS_OF)
+        outcome = evaluate_text(text)
 
         self.assertEqual(len(outcome.stuck_applications), 1)
         alice = outcome.stuck_applications[0]
@@ -94,15 +96,13 @@ class PolicyIdentityTests(unittest.TestCase):
             [
                 header,
                 "Alice Adams,alice@example.com,Plumber,Pat Manager,"
-                "Assessment Completed,2026-11-29,80,first",
+                "Assessment Completed,2026-11-29,80,EXTRA-FIRST-VALUE",
                 "Alice Adams,alice@example.com,Plumber,Pat Manager,"
-                "Assessment Completed,2026-11-29,80,second",
+                "Assessment Completed,2026-11-29,80,EXTRA-SECOND-VALUE",
             ]
         ) + "\n"
-        parsed = parse_export(text, as_of=AS_OF)
-        config = load_config(REPO_ROOT / "config.json")
 
-        outcome = evaluate(parsed, config, AS_OF)
+        outcome = evaluate_text(text)
 
         self.assertEqual(outcome.exact_duplicates, [])
         self.assertEqual(len(outcome.conflicts), 1)
@@ -110,6 +110,28 @@ class PolicyIdentityTests(unittest.TestCase):
             [row.line_number for row in outcome.conflicts[0].rows], [2, 3]
         )
         self.assertEqual(outcome.stuck_applications, [])
+
+        index_html = render_index(outcome, {})
+        self.assertEqual(index_html.count("Notes"), 1)
+        self.assertIn("EXTRA-FIRST-VALUE", index_html)
+        self.assertIn("EXTRA-SECOND-VALUE", index_html)
+
+    def test_manager_seen_only_on_conflicting_application_is_zero_stuck(self):
+        text = "\n".join(
+            [
+                HEADER,
+                "Alice Adams,alice@example.com,Plumber,Conflict Only Manager,"
+                "Assessment Completed,2026-11-29,80",
+                "Alice Adams,alice@example.com,Plumber,Conflict Only Manager,"
+                "New candidate,2026-11-22,80",
+            ]
+        ) + "\n"
+
+        outcome = evaluate_text(text)
+
+        self.assertEqual(len(outcome.conflicts), 1)
+        self.assertEqual(outcome.hiring_manager_lists, [])
+        self.assertEqual(outcome.zero_stuck_hiring_managers, ["Conflict Only Manager"])
 
 
 if __name__ == "__main__":

@@ -30,20 +30,8 @@ class ExactDuplicateDrop:
 
 
 @dataclass(frozen=True)
-class ConflictRow:
-    line_number: int
-    candidate_name: str
-    email: str
-    job_title: str
-    hiring_manager: str
-    status: str
-    status_date: str
-    assessment_score: str
-
-
-@dataclass(frozen=True)
 class ApplicationConflict:
-    rows: List[ConflictRow]
+    rows: List[ExportRow]
 
 
 @dataclass
@@ -78,24 +66,15 @@ def _normalize_identity(value: str) -> str:
     return value.strip().casefold()
 
 
-def _to_conflict_row(row: ExportRow) -> ConflictRow:
-    return ConflictRow(
-        line_number=row.line_number,
-        candidate_name=row.candidate_name,
-        email=row.email,
-        job_title=row.job_title,
-        hiring_manager=row.hiring_manager,
-        status=row.status,
-        status_date=row.status_date_raw,
-        assessment_score=row.assessment_score,
-    )
+def _application_key(row: ExportRow) -> Tuple[str, str]:
+    return (_normalize_identity(row.email), _normalize_identity(row.job_title))
 
 
-def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> EvaluationOutcome:
+def _dedupe_and_partition(rows: List[ExportRow]):
     exact_duplicates: List[ExactDuplicateDrop] = []
     seen_raw_rows: Dict[Tuple[str, ...], ExportRow] = {}
     unique_rows: List[ExportRow] = []
-    for row in parsed.rows:
+    for row in rows:
         original = seen_raw_rows.get(row.raw_fields)
         if original is not None:
             exact_duplicates.append(
@@ -113,26 +92,30 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
 
     application_groups: Dict[Tuple[str, str], List[ExportRow]] = {}
     for row in unique_rows:
-        application_key = (
-            _normalize_identity(row.email),
-            _normalize_identity(row.job_title),
-        )
-        application_groups.setdefault(application_key, []).append(row)
+        application_groups.setdefault(_application_key(row), []).append(row)
 
     conflicts: List[ApplicationConflict] = []
     single_application_rows: List[ExportRow] = []
     for group in application_groups.values():
         if len(group) > 1:
-            conflicts.append(
-                ApplicationConflict(
-                    rows=[_to_conflict_row(row) for row in group]
-                )
-            )
+            conflicts.append(ApplicationConflict(rows=list(group)))
         else:
             single_application_rows.append(group[0])
 
+    return exact_duplicates, unique_rows, conflicts, single_application_rows
+
+
+def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> EvaluationOutcome:
+    exact_duplicates, unique_rows, conflicts, single_application_rows = (
+        _dedupe_and_partition(parsed.rows)
+    )
+
     stuck: List[StuckApplication] = []
     all_hiring_managers: Dict[str, str] = {}
+    for row in unique_rows:
+        hiring_manager_key = row.hiring_manager.strip()
+        if hiring_manager_key:
+            all_hiring_managers.setdefault(hiring_manager_key, hiring_manager_key)
     stuck_hiring_managers = set()
 
     for row in single_application_rows:
@@ -141,7 +124,6 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
             raise EvaluationError(
                 f"Row at line {row.line_number} has no Hiring Manager"
             )
-        all_hiring_managers.setdefault(hiring_manager_key, row.hiring_manager.strip())
 
         status_key = row.status.strip()
         rule = config.statuses.get(status_key)

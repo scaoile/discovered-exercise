@@ -32,6 +32,7 @@ class ExportRow:
     status_date_error: Optional[str]
     assessment_score: str
     raw_fields: Tuple[str, ...]
+    extra_values: Tuple[str, ...]
 
 
 @dataclass
@@ -95,8 +96,9 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
     }
     required_normalized = {_normalize_header(name) for name in REQUIRED_HEADERS}
     extra_columns: List[str] = []
+    extra_column_positions: List[int] = []
     seen_extra_columns = set()
-    for cell in header:
+    for index, cell in enumerate(header):
         normalized_cell = _normalize_header(cell)
         trimmed_cell = _trim_header(cell)
         if (
@@ -107,6 +109,7 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
             continue
         seen_extra_columns.add(trimmed_cell)
         extra_columns.append(trimmed_cell)
+        extra_column_positions.append(index)
 
     rows: List[ExportRow] = []
     while True:
@@ -145,6 +148,9 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
                 status_date_error=status_date_error,
                 assessment_score=raw_row[required_positions["Assessment Score"]],
                 raw_fields=tuple(raw_row),
+                extra_values=tuple(
+                    raw_row[position] for position in extra_column_positions
+                ),
             )
         )
 

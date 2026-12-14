@@ -70,39 +70,48 @@ def _page(title: str, body_html: str) -> str:
     )
 
 
+def _render_table(headers: List[str], rows: List[List[object]]) -> str:
+    header_cells = "".join(
+        f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>' for column in headers
+    )
+    body_rows = "".join(
+        "<tr>"
+        + "".join(f'<td style="{CELL_STYLE}">{_escape(cell)}</td>' for cell in row)
+        + "</tr>"
+        for row in rows
+    )
+    return (
+        f'<table style="{TABLE_STYLE}">\n'
+        f"<thead><tr>{header_cells}</tr></thead>\n"
+        f"<tbody>{body_rows}</tbody>\n"
+        "</table>"
+    )
+
+
 def render_hiring_manager_page(
     hiring_manager: str, applications: List[StuckApplication], as_of: dt.date
 ) -> str:
-    header_cells = "".join(
-        f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>' for column in COLUMNS
-    )
-    body_rows = []
+    rows = []
     for application in applications:
         days = "unknown" if application.days_stuck is None else str(application.days_stuck)
         score = application.assessment_score.strip()
-        cells = [
-            application.candidate_name,
-            application.email,
-            application.job_title,
-            application.status,
-            application.stuck_reason,
-            days,
-            application.suggested_next_action,
-            score,
-        ]
-        body_rows.append(
-            "<tr>"
-            + "".join(f'<td style="{CELL_STYLE}">{_escape(cell)}</td>' for cell in cells)
-            + "</tr>"
+        rows.append(
+            [
+                application.candidate_name,
+                application.email,
+                application.job_title,
+                application.status,
+                application.stuck_reason,
+                days,
+                application.suggested_next_action,
+                score,
+            ]
         )
 
     body_html = (
         f'<h1 style="{HEADING_STYLE}">Stuck List: {_escape(hiring_manager)}</h1>\n'
         f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(as_of.isoformat())}</p>\n'
-        f'<table style="{TABLE_STYLE}">\n'
-        f"<thead><tr>{header_cells}</tr></thead>\n"
-        f"<tbody>{''.join(body_rows)}</tbody>\n"
-        "</table>"
+        f"{_render_table(COLUMNS, rows)}"
     )
     return _page(f"Stuck List - {hiring_manager}", body_html)
 
@@ -157,44 +166,40 @@ def render_index(
 
     conflict_tables = []
     for conflict in outcome.conflicts:
-        conflict_rows = "".join(
-            "<tr>"
-            + "".join(
-                f'<td style="{CELL_STYLE}">{_escape(value)}</td>'
-                for value in [
-                    row.line_number,
-                    row.candidate_name,
-                    row.email,
-                    row.job_title,
-                    row.hiring_manager,
-                    row.status,
-                    row.status_date,
-                    row.assessment_score,
-                ]
-            )
-            + "</tr>"
-            for row in conflict.rows
+        headers = [
+            "Line",
+            "Candidate",
+            "Email",
+            "Job Title",
+            "Hiring Manager",
+            "Status",
+            "Status Date",
+            "Assessment Score",
+        ]
+        has_extra_values = any(
+            any(value for value in row.extra_values) for row in conflict.rows
         )
-        header_cells = "".join(
-            f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>'
-            for column in [
-                "Line",
-                "Candidate",
-                "Email",
-                "Job Title",
-                "Hiring Manager",
-                "Status",
-                "Status Date",
-                "Assessment Score",
+        if has_extra_values:
+            headers.append("Extra Column Values")
+        rows = []
+        for row in conflict.rows:
+            cells = [
+                row.line_number,
+                row.candidate_name,
+                row.email,
+                row.job_title,
+                row.hiring_manager,
+                row.status,
+                row.status_date_raw,
+                row.assessment_score,
             ]
-        )
+            if has_extra_values:
+                cells.append(" | ".join(row.extra_values))
+            rows.append(cells)
         line_numbers = ", ".join(str(row.line_number) for row in conflict.rows)
         conflict_tables.append(
             f"<h3>Conflict at lines {_escape(line_numbers)}</h3>\n"
-            f'<table style="{TABLE_STYLE}">\n'
-            f"<thead><tr>{header_cells}</tr></thead>\n"
-            f"<tbody>{conflict_rows}</tbody>\n"
-            "</table>"
+            f"{_render_table(headers, rows)}"
         )
     conflicts_html = (
         "\n".join(conflict_tables) if conflict_tables else "<p>None</p>"
