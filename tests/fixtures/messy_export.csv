@@ -8,3 +8,8 @@ Assessment Completed,frank@example.com,Frank Future,12/01/2026,Plumber,Pat Manag
 Assessment Completed,gina@example.com,Gina Guess,29/11/2026,Plumber,Pat Manager,65,EXTRA-CONTACT-ETA
 Assessment Completed,hank@example.com,Hank Holiday,2026-02-30,Plumber,Pat Manager,60,EXTRA-CONTACT-THETA
 Assessment Completed,iris@example.com,Iris Invalid,November 29 2026,Plumber,Pat Manager,55,EXTRA-CONTACT-IOTA
+Assessment Completed,alice@example.com,Alice Adams,2026-11-29,Plumber,Pat Manager,80,EXTRA-CONTACT-ALPHA
+Assessment Completed,jordan@example.com,Jordan Conflict,2026-11-29,Plumber,Pat Manager,80,EXTRA-CONTACT-KAPPA
+New candidate,jordan@example.com,Jordan Conflict,2026-11-25,Plumber,Pat Manager,80,EXTRA-CONTACT-LAMBDA
+Assessment Completed,mia@example.com,Mia Multi,2026-11-29,Plumber,Pat Manager,80,EXTRA-CONTACT-MU
+New candidate,mia@example.com,Mia Multi,2026-11-22,HVAC Technician,Pat Manager,,EXTRA-CONTACT-NU

@@ -117,6 +117,8 @@ def render_index(
     )
     summary_rows = [
         ("Rows read", str(outcome.rows_read)),
+        ("Exact Duplicates dropped", str(len(outcome.exact_duplicates))),
+        ("Conflicts", str(len(outcome.conflicts))),
         ("Stuck Applications", str(len(outcome.stuck_applications))),
         (
             "Hiring Managers with Stuck Applications",
@@ -141,6 +143,63 @@ def render_index(
         for hiring_manager_list in outcome.hiring_manager_lists
     )
 
+    duplicate_items = "".join(
+        "<li>"
+        f"Line {duplicate.line_number} duplicates line {duplicate.original_line_number}: "
+        f"{_escape(duplicate.candidate_name)} ({_escape(duplicate.email)}), "
+        f"{_escape(duplicate.job_title)}"
+        "</li>"
+        for duplicate in outcome.exact_duplicates
+    )
+    duplicates_html = (
+        f"<ul>{duplicate_items}</ul>" if duplicate_items else "<p>None</p>"
+    )
+
+    conflict_tables = []
+    for conflict in outcome.conflicts:
+        conflict_rows = "".join(
+            "<tr>"
+            + "".join(
+                f'<td style="{CELL_STYLE}">{_escape(value)}</td>'
+                for value in [
+                    row.line_number,
+                    row.candidate_name,
+                    row.email,
+                    row.job_title,
+                    row.hiring_manager,
+                    row.status,
+                    row.status_date,
+                    row.assessment_score,
+                ]
+            )
+            + "</tr>"
+            for row in conflict.rows
+        )
+        header_cells = "".join(
+            f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>'
+            for column in [
+                "Line",
+                "Candidate",
+                "Email",
+                "Job Title",
+                "Hiring Manager",
+                "Status",
+                "Status Date",
+                "Assessment Score",
+            ]
+        )
+        line_numbers = ", ".join(str(row.line_number) for row in conflict.rows)
+        conflict_tables.append(
+            f"<h3>Conflict at lines {_escape(line_numbers)}</h3>\n"
+            f'<table style="{TABLE_STYLE}">\n'
+            f"<thead><tr>{header_cells}</tr></thead>\n"
+            f"<tbody>{conflict_rows}</tbody>\n"
+            "</table>"
+        )
+    conflicts_html = (
+        "\n".join(conflict_tables) if conflict_tables else "<p>None</p>"
+    )
+
     body_html = (
         f'<h1 style="{HEADING_STYLE}">Office Manager Index</h1>\n'
         f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(outcome.as_of.isoformat())}</p>\n'
@@ -149,6 +208,10 @@ def render_index(
         f"<tbody>{summary_html}</tbody>\n"
         "</table>\n"
         "<h2>Stuck Lists</h2>\n"
-        f"<ul>{links_html}</ul>"
+        f"<ul>{links_html}</ul>\n"
+        "<h2>Dropped Exact Duplicates</h2>\n"
+        f"{duplicates_html}\n"
+        "<h2>Conflicts</h2>\n"
+        f"{conflicts_html}"
     )
     return _page("Office Manager Index", body_html)

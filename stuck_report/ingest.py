@@ -2,7 +2,7 @@ import csv
 import datetime as dt
 import io
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from .dates import parse_status_date
 from .errors import ExportError
@@ -31,6 +31,7 @@ class ExportRow:
     status_date: Optional[dt.date]
     status_date_error: Optional[str]
     assessment_score: str
+    raw_fields: Tuple[str, ...]
 
 
 @dataclass
@@ -143,6 +144,7 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
                 status_date=status_date,
                 status_date_error=status_date_error,
                 assessment_score=raw_row[required_positions["Assessment Score"]],
+                raw_fields=tuple(raw_row),
             )
         )
 
