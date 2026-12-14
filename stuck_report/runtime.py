@@ -4,17 +4,14 @@ import sys
 MINIMUM_PYTHON = (3, 9)
 
 
-def check_python_version(version_info=None):
-    if version_info is None:
-        version_info = sys.version_info
-    if version_info < MINIMUM_PYTHON:
-        current = "{}.{}.{}".format(
-            version_info[0], version_info[1], version_info[2]
-        )
+def check_python_version():
+    if sys.version_info < MINIMUM_PYTHON:
+        current = ".".join(str(part) for part in sys.version_info[:3])
+        minimum = ".".join(str(part) for part in MINIMUM_PYTHON)
         sys.stderr.write(
-            "Error: this tool requires Python 3.9 or newer; "
+            "Error: this tool requires Python {} or newer; "
             "you are running Python {}. Please upgrade Python and try again.\n".format(
-                current
+                minimum, current
             )
         )
         return False

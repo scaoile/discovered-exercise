@@ -40,15 +40,19 @@ class ConfigContractCliTests(unittest.TestCase):
         )
         return export_path
 
-    def write_config(self, tmp_path, config):
-        config_path = tmp_path / "config.json"
-        config_path.write_text(json.dumps(config), encoding="utf-8")
-        return config_path
-
     def write_raw_config(self, tmp_path, text):
         config_path = tmp_path / "config.json"
         config_path.write_text(text, encoding="utf-8")
         return config_path
+
+    def write_config(self, tmp_path, config):
+        return self.write_raw_config(tmp_path, json.dumps(config))
+
+    def pythonpath_with_repo(self):
+        existing = os.environ.get("PYTHONPATH")
+        if not existing:
+            return str(REPO_ROOT)
+        return str(REPO_ROOT) + os.pathsep + existing
 
     def valid_config(self):
         return {
@@ -66,11 +70,14 @@ class ConfigContractCliTests(unittest.TestCase):
     def test_old_python_version_guard_exits_with_upgrade_message(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
+            export_path = self.write_export(tmp_path)
+            config_path = self.write_config(tmp_path, self.valid_config())
             out_dir = tmp_path / "out"
             script = (
                 "import runpy, sys\n"
                 "sys.version_info = (3, 8, 0, 'final', 0)\n"
-                "sys.argv = ['stuck_report', 'export.csv']\n"
+                f"sys.argv = ['stuck_report', {str(export_path)!r}, "
+                f"'--config', {str(config_path)!r}, '--out', {str(out_dir)!r}]\n"
                 "runpy.run_module('stuck_report', run_name='__main__')\n"
             )
             result = subprocess.run(
@@ -83,6 +90,7 @@ class ConfigContractCliTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("Traceback", result.stderr)
             self.assertIn("Python 3.9", result.stderr)
+            self.assertIn("3.8.0", result.stderr)
             self.assertFalse(out_dir.exists())
 
     def test_config_validation_and_as_of_date_precedence(self):
@@ -490,20 +498,11 @@ class ConfigContractCliTests(unittest.TestCase):
             tmp_path = Path(tmp)
             export_path = self.write_export(tmp_path)
             self.write_config(tmp_path, self.valid_config())
-            env = os.environ.copy()
-            existing_pythonpath = env.get("PYTHONPATH")
-            env["PYTHONPATH"] = (
-                str(REPO_ROOT)
-                if not existing_pythonpath
-                else str(REPO_ROOT) + os.pathsep + existing_pythonpath
-            )
 
-            result = subprocess.run(
-                [sys.executable, "-m", "stuck_report", str(export_path)],
+            result = self.run_cli(
+                [str(export_path)],
                 cwd=tmp_path,
-                capture_output=True,
-                text=True,
-                env=env,
+                extra_env={"PYTHONPATH": self.pythonpath_with_repo()},
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -531,14 +530,7 @@ class ConfigContractCliTests(unittest.TestCase):
                     str(out_dir),
                 ],
                 cwd=tmp_path,
-                extra_env={
-                    "PYTHONPATH": str(REPO_ROOT)
-                    + (
-                        os.pathsep + os.environ["PYTHONPATH"]
-                        if os.environ.get("PYTHONPATH")
-                        else ""
-                    )
-                },
+                extra_env={"PYTHONPATH": self.pythonpath_with_repo()},
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
