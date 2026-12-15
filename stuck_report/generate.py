@@ -58,7 +58,7 @@ def _load_policy(config: Union[Path, PolicyConfig]) -> PolicyConfig:
     return load_config(Path(config))
 
 
-def _is_tool_created_html(path: Path) -> bool:
+def is_tool_created_html(path: Path) -> bool:
     if not path.is_file() or path.suffix.lower() != ".html":
         return False
     try:
@@ -75,7 +75,7 @@ def _find_foreign_files(date_dir: Path) -> List[str]:
     return sorted(
         path.name
         for path in date_dir.iterdir()
-        if not _is_tool_created_html(path)
+        if not is_tool_created_html(path)
     )
 
 
@@ -136,7 +136,7 @@ def generate_report(
     planned_outputs[index_filename] = index_html
     for filename in planned_outputs:
         target = date_dir / filename
-        if target.exists() and not _is_tool_created_html(target):
+        if target.exists() and not is_tool_created_html(target):
             raise ExportError(
                 f"Output file {target} already exists and was not created by "
                 "stuck_report; refusing to overwrite it"
@@ -146,7 +146,7 @@ def generate_report(
     for existing in date_dir.iterdir():
         if (
             existing.name not in planned_outputs
-            and _is_tool_created_html(existing)
+            and is_tool_created_html(existing)
         ):
             existing.unlink()
 
