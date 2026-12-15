@@ -1,4 +1,5 @@
 import datetime as dt
+import io
 import json
 import re
 import shlex
@@ -8,22 +9,39 @@ import sys
 import tempfile
 import threading
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
+from stuck_report import web
 from tests.cli_runner import REPO_ROOT, run_cli
-from tests.test_web import build_multipart, http_request, post_generate
+from tests.test_web import (
+    build_multipart,
+    http_request,
+    post_generate,
+    snapshot_tree,
+)
+
+
+SAMPLE_RELATIVE_PATH = Path("docs") / "practical-exercise-sample-export.csv"
+FORBIDDEN_PAGE_TOKENS = [
+    "<script",
+    "<link",
+    "http://",
+    "https://",
+    " src=",
+    "javascript:",
+]
 
 
 class ReadmeQuickstartTests(unittest.TestCase):
-    def _clean_checkout(self, tmp_path):
+    def _prepare_clean_checkout(self, tmp_path):
         checkout = Path(tmp_path)
         shutil.copytree(REPO_ROOT / "stuck_report", checkout / "stuck_report")
         shutil.copy2(REPO_ROOT / "config.json", checkout / "config.json")
-        (checkout / "docs").mkdir()
-        shutil.copy2(
-            REPO_ROOT / "docs" / "practical-exercise-sample-export.csv",
-            checkout / "docs" / "practical-exercise-sample-export.csv",
-        )
+        sample_destination = checkout / SAMPLE_RELATIVE_PATH
+        sample_destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / SAMPLE_RELATIVE_PATH, sample_destination)
         return checkout
 
     def _section(self, readme, heading):
@@ -35,7 +53,7 @@ class ReadmeQuickstartTests(unittest.TestCase):
         self.assertIsNotNone(match, f"README should have a {heading} section")
         return match.group(1)
 
-    def _bash_commands(self, section):
+    def _commands_in_first_bash_block(self, section):
         match = re.search(
             r"^```(?:bash|sh)?\s*\n(.*?)^```\s*$",
             section,
@@ -48,11 +66,12 @@ class ReadmeQuickstartTests(unittest.TestCase):
             if line.strip() and not line.strip().startswith("#")
         ]
 
-    def test_readme_web_quickstart_and_cli_fallback(self):
-        readme_path = REPO_ROOT / "README.md"
-        self.assertTrue(readme_path.is_file(), "README.md should exist")
-        readme = readme_path.read_text(encoding="utf-8")
+    def _assert_no_scripts_or_external_assets(self, html_text):
+        lowered = html_text.lower()
+        for token in FORBIDDEN_PAGE_TOKENS:
+            self.assertNotIn(token, lowered)
 
+    def _assert_readme_documents_contract(self, readme):
         intro = readme.split("\n## ", 1)[0]
         self.assertIn("Python 3.9", intro)
         self.assertIn("third-party", intro.lower())
@@ -92,20 +111,48 @@ class ReadmeQuickstartTests(unittest.TestCase):
         )
 
         self.assertIn("python -m unittest discover -s tests -v", readme)
-        documented_test_modules = set(re.findall(r"tests\.[A-Za-z_][A-Za-z0-9_]*", readme))
+        documented_test_modules = set(
+            re.findall(r"tests\.[A-Za-z_][A-Za-z0-9_]*", readme)
+        )
         self.assertTrue(documented_test_modules)
         for module in documented_test_modules:
             module_path = REPO_ROOT / (module.replace(".", "/") + ".py")
             self.assertTrue(module_path.is_file(), f"{module} should exist")
 
-        web_section = self._section(readme, "Web quickstart")
-        web_commands = self._bash_commands(web_section)
+    def _verify_default_launch_opens_browser(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self._prepare_clean_checkout(tmp)
+            out_dir = checkout / "default-launch-output"
+            with mock.patch(
+                "stuck_report.web.webbrowser.open",
+                side_effect=KeyboardInterrupt,
+            ) as open_mock:
+                with redirect_stdout(io.StringIO()):
+                    returncode = web.main(
+                        [
+                            "--config",
+                            str(checkout / "config.json"),
+                            "--out",
+                            str(out_dir),
+                            "--port",
+                            "0",
+                        ]
+                    )
+            self.assertEqual(returncode, 0)
+            open_mock.assert_called_once()
+            opened_url = open_mock.call_args[0][0]
+            self.assertRegex(opened_url, r"^http://127\.0\.0\.1:\d+/$")
+            self.assertFalse(out_dir.exists())
+
+    def _verify_web_quickstart(self, web_section):
+        web_commands = self._commands_in_first_bash_block(web_section)
         self.assertEqual(len(web_commands), 1, "Web quickstart should be one command")
         web_command = shlex.split(web_commands[0])
         self.assertEqual(web_command[:3], ["python", "-m", "stuck_report.web"])
+        self._verify_default_launch_opens_browser()
 
         with tempfile.TemporaryDirectory() as tmp:
-            checkout = self._clean_checkout(tmp)
+            checkout = self._prepare_clean_checkout(tmp)
             process = subprocess.Popen(
                 [sys.executable, *web_command[1:], "--no-browser", "--port", "0"],
                 cwd=checkout,
@@ -148,23 +195,12 @@ class ReadmeQuickstartTests(unittest.TestCase):
                 self.assertIn('name="as_of"', home_html)
                 self.assertIn("Generate", home_html)
                 self.assertIn("Local only", home_html)
-                home_lower = home_html.lower()
-                for forbidden in [
-                    "<script",
-                    "<link",
-                    "http://",
-                    "https://",
-                    " src=",
-                    "javascript:",
-                ]:
-                    self.assertNotIn(forbidden, home_lower)
+                self._assert_no_scripts_or_external_assets(home_html)
                 self.assertFalse((checkout / "output").exists())
 
-                sample_path = (
-                    checkout / "docs" / "practical-exercise-sample-export.csv"
-                )
+                sample_bytes = (checkout / SAMPLE_RELATIVE_PATH).read_bytes()
                 request = build_multipart(
-                    file_bytes=sample_path.read_bytes(),
+                    file_bytes=sample_bytes,
                     filename="practical-exercise-sample-export.csv",
                     as_of="2026-11-30",
                 )
@@ -192,16 +228,7 @@ class ReadmeQuickstartTests(unittest.TestCase):
                 self.assertIn(
                     'href="/output/2026-11-30/mike-torres.html"', results_html
                 )
-                results_lower = results_html.lower()
-                for forbidden in [
-                    "<script",
-                    "<link",
-                    "http://",
-                    "https://",
-                    " src=",
-                    "javascript:",
-                ]:
-                    self.assertNotIn(forbidden, results_lower)
+                self._assert_no_scripts_or_external_assets(results_html)
 
                 date_dir = checkout / "output" / "2026-11-30"
                 self.assertEqual(
@@ -237,6 +264,64 @@ class ReadmeQuickstartTests(unittest.TestCase):
                         page_html,
                         (date_dir / filename).read_text(encoding="utf-8"),
                     )
+
+                config_data = json.loads(
+                    (checkout / "config.json").read_text(encoding="utf-8")
+                )
+                config_data["as_of_date"] = "2026-12-01"
+                (checkout / "config.json").write_text(
+                    json.dumps(config_data), encoding="utf-8"
+                )
+                status, _, configured_home = http_request(
+                    "127.0.0.1", port, "GET", "/"
+                )
+                self.assertEqual(status, 200)
+                self.assertIn(
+                    "Effective As-of Date: 2026-12-01", configured_home
+                )
+
+                blank_override_request = build_multipart(
+                    file_bytes=sample_bytes,
+                    filename="practical-exercise-sample-export.csv",
+                    as_of="  ",
+                )
+                status, _, configured_results = post_generate(
+                    "127.0.0.1", port, blank_override_request
+                )
+                self.assertEqual(status, 200, configured_results)
+                self.assertIn("As-of Date: 2026-12-01", configured_results)
+                self.assertIn(
+                    'href="/output/2026-12-01/index.html"',
+                    configured_results,
+                )
+
+                status, _, override_results = post_generate(
+                    "127.0.0.1", port, request
+                )
+                self.assertEqual(status, 200, override_results)
+                self.assertIn("As-of Date: 2026-11-30", override_results)
+
+                before_invalid = snapshot_tree(checkout / "output")
+                invalid_override_request = build_multipart(
+                    file_bytes=sample_bytes,
+                    filename="practical-exercise-sample-export.csv",
+                    as_of="2026-13-01",
+                )
+                status, _, validation_html = post_generate(
+                    "127.0.0.1", port, invalid_override_request
+                )
+                self.assertEqual(status, 400, validation_html)
+                self.assertIn("Nothing was generated", validation_html)
+                self.assertIn(
+                    "As-of Date override must be an ISO date (YYYY-MM-DD)",
+                    validation_html,
+                )
+                self.assertIn("2026-13-01", validation_html)
+                self.assertNotIn("Traceback", validation_html)
+                self.assertNotIn('href="/output/', validation_html)
+                self.assertEqual(
+                    snapshot_tree(checkout / "output"), before_invalid
+                )
             finally:
                 timer.cancel()
                 if process.poll() is None:
@@ -251,12 +336,12 @@ class ReadmeQuickstartTests(unittest.TestCase):
                 process.stderr.close()
             self.assertNotIn("Traceback", stderr)
 
-        cli_section = self._section(readme, "CLI fallback")
-        cli_commands = self._bash_commands(cli_section)
+    def _verify_cli_fallback(self, cli_section):
+        cli_commands = self._commands_in_first_bash_block(cli_section)
         self.assertGreaterEqual(len(cli_commands), 1)
         cli_command = shlex.split(cli_commands[0])
         self.assertEqual(cli_command[:3], ["python", "-m", "stuck_report"])
-        self.assertIn("docs/practical-exercise-sample-export.csv", cli_command)
+        self.assertIn(str(SAMPLE_RELATIVE_PATH).replace("\\", "/"), cli_command)
         self.assertIn("--as-of", cli_command)
         as_of = cli_command[cli_command.index("--as-of") + 1]
 
@@ -275,16 +360,24 @@ class ReadmeQuickstartTests(unittest.TestCase):
         ]
 
         with tempfile.TemporaryDirectory() as tmp:
-            checkout = self._clean_checkout(tmp)
+            checkout = self._prepare_clean_checkout(tmp)
             result = run_cli(cli_command[3:], cwd=checkout)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("Traceback", result.stderr)
-            actual_lines = [
-                line.strip().replace("\\", "/")
+            raw_lines = [
+                line.strip()
                 for line in result.stdout.splitlines()
                 if line.strip()
             ]
-            self.assertEqual(actual_lines, expected_lines)
+            self.assertEqual(
+                [line.replace("\\", "/") for line in raw_lines],
+                expected_lines,
+            )
+            expected_index_path = str(Path("output") / as_of / "index.html")
+            self.assertTrue(
+                raw_lines[-1].endswith(expected_index_path),
+                raw_lines[-1],
+            )
 
             date_dir = checkout / "output" / as_of
             index_path = date_dir / "index.html"
@@ -305,6 +398,18 @@ class ReadmeQuickstartTests(unittest.TestCase):
             mike_html = mike_path.read_text(encoding="utf-8")
             self.assertIn("Stuck List: Mike Torres", mike_html)
             self.assertIn("Lena Lee", mike_html)
+
+    def test_readme_web_quickstart_and_cli_fallback(self):
+        readme_path = REPO_ROOT / "README.md"
+        self.assertTrue(readme_path.is_file(), "README.md should exist")
+        readme = readme_path.read_text(encoding="utf-8")
+        self._assert_readme_documents_contract(readme)
+
+        web_section = self._section(readme, "Web quickstart")
+        self._verify_web_quickstart(web_section)
+
+        cli_section = self._section(readme, "CLI fallback")
+        self._verify_cli_fallback(cli_section)
 
 
 if __name__ == "__main__":

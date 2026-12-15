@@ -37,7 +37,7 @@ The effective As-of Date precedence in the web app is: the As-of Date override f
 
 ## CLI fallback
 
-The CLI is a supported internal and fallback entry point. It uses the same shared report-generation path, JSON config, policy, HTML output, and safe regeneration rules as the web app. From the repository root:
+The CLI is a supported internal and fallback entry point. It uses the same shared generation path, JSON config, policy, HTML output, and safe regeneration rules as the web app. From the repository root:
 
 ```bash
 python -m stuck_report docs/practical-exercise-sample-export.csv --as-of 2026-11-30
@@ -89,7 +89,7 @@ The web app is launched with `python -m stuck_report.web`; it accepts only these
 The web app is designed so candidate data stays on the Office Manager's machine:
 
 - The server binds only to loopback `127.0.0.1`. There is no hosting, network-wide bind flag, or remote access.
-- There is no authentication, database, upload persistence, temporary upload storage, or external network request. The uploaded CSV is processed in memory for that request; the only files written are the generated report HTML files under the configured output date folder.
+- There is no authentication, database, upload persistence, temporary upload storage, or external network request. The uploaded CSV is processed in memory for that request; the only files written are the generated Index and Stuck List HTML files under the configured output date folder.
 - Request bodies and uploaded CSV content are not logged, and candidate data is not placed in URLs. Results links contain only the As-of Date and generated manager slug filenames.
 - The web UI and generated Index/Stuck List pages are self-contained HTML5 with inline CSS, no JavaScript, and no external stylesheets, fonts, images, scripts, or links. The pages display a `Local only` privacy cue.
 - The output route serves only marked generated HTML strictly inside the configured date folder and returns 404 for anything else.
@@ -229,9 +229,9 @@ The tool recognizes its own pages by a fixed generator marker in the HTML metada
 
 ## How messy data is reported
 
-Nothing is changed silently. Every adjustment or unresolved problem is reported on `index.html`, with CSV line numbers and identifying fields where available. A row can appear in more than one category. In the web app, upload the Export and open the Index from the results view to review them; the CLI writes the same Index to the output folder.
+Nothing is changed silently. Every adjustment or unresolved problem is reported on `index.html`, with CSV line numbers and identifying fields where available. A single CSV line can appear in more than one category. In the web app, upload the Export and open the Index from the results view to review them; the CLI writes the same Index to the output folder.
 
-- **Exact Duplicate:** an Export row identical to an earlier row in every raw field, including extra columns. The first row is kept; later copies are dropped and reported with both line numbers and identifying fields. Dropped duplicates do not appear on Hiring Manager lists.
+- **Exact Duplicate:** an Export CSV line identical to an earlier CSV line in every raw field, including extra columns. The first occurrence is kept; later copies are dropped and reported with both line numbers and identifying fields. Dropped duplicates do not appear on Hiring Manager lists.
 - **Conflict:** multiple non-identical rows for the same Application (same normalized Email + Job Title) disagree on one or more fields. Every conflicting row and its values is shown; the whole Application is excluded from Hiring Manager lists and Data Notes until the Office Manager reviews it. The tool never picks a "latest" or "furthest-progressed" row.
 - **Exceptions:** rows or Applications that cannot be classified confidently. They are grouped by category: Missing Hiring Manager, Missing Status Date, Invalid or Ambiguous Status Date, Unknown Status, and Malformed Row. A malformed row (wrong field count or broken CSV structure) is reported instead of crashing the run.
 - **Data Notes:** non-blocking status/score observations that never change Status or stuck eligibility. The two cases are `Assessment Completed` with a blank Assessment Score, and any Assessment Score present while Status is `New candidate` or `Send Assessment`.
@@ -264,8 +264,11 @@ For config, Export, As-of Date, and output-safety failures, the CLI prints `Erro
 | `unknown config key(s): ...` or `config is missing required key: ...` | Web or CLI | A typo or missing required key. Use only `stale_days`, `as_of_date`, and `statuses`, and include required keys. |
 | `config must be a JSON object` / `config key statuses must be an object` / `status rule for '...' must be an object` | Web or CLI | A config value has the wrong JSON shape. Use an object at the root, an object for `statuses`, and one object per status rule. |
 | `config key stale_days must be a non-negative integer` | Web or CLI | Threshold is a string, boolean, negative, or not an integer. Use a whole number such as `7` or `10`. |
-| `config key as_of_date must be an ISO date (YYYY-MM-DD), got ...` | Web or CLI | Config date is invalid or not a string. Use a real ISO date string such as `"2026-11-30"`, or `null` to use the run date. |
-| `status rule for '...' has unsupported stuck value ...` / `requires a non-empty action` / `is never stuck and must have no action` | Web or CLI | A status rule is incomplete or contradictory. Use `immediate`, `stale`, or `never`; give immediate/stale rules a non-empty action and never rules no action. |
+| `config key as_of_date must be a string, got ...` | Web or CLI | Config date is not a string or `null`. Quote an ISO date such as `"2026-11-30"`, or use `null` to use the run date. |
+| `config key as_of_date must be an ISO date (YYYY-MM-DD), got ...` | Web or CLI | Config date string is invalid. Use a real ISO date such as `"2026-11-30"`, or `null` to use the run date. |
+| `status rule for '...' has unsupported stuck value ...` / `status rule for '...' has invalid stuck value ...` | Web or CLI | The `stuck` value is not supported or not a string. Use `"immediate"`, `"stale"`, or `"never"`. |
+| `status '...' is immediate and requires a non-empty action` / `status '...' is stale and requires a non-empty action` | Web or CLI | A stuck Status is missing its action text. Add a non-empty `action` string. |
+| `status '...' is never stuck and must have no action, got ...` | Web or CLI | A never-stuck Status has an action. Set its `action` to `null`, blank, or omit it. |
 | `action for status '...' must be a string, got ...` | Web or CLI | Action is neither text nor `null`. Use a text action for a stuck Status, or `null` for a never-stuck Status. |
 | `could not read Export file ...` | CLI | Export path is wrong or unreadable. Check the path and file permissions. |
 | `Export is empty: no CSV header row was found` / `Export has no CSV header row` | Web or CLI | The file is empty, whitespace-only, or has no header. Export the CSV again; a valid header-only file is allowed for a zero-row week. |
