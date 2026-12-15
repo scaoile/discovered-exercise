@@ -464,6 +464,169 @@ class CliAcceptanceTests(unittest.TestCase):
                     self.assertIn(expected_error, result.stderr)
                     self.assertEqual(snapshot_dir(stable_dir), before_stable)
 
+    def test_cli_golden_outputs_and_errors_unchanged_after_shared_generation_extraction(self):
+        export_path = REPO_ROOT / "tests" / "fixtures" / "messy_export.csv"
+        config_path = REPO_ROOT / "config.json"
+        golden_dir = REPO_ROOT / "tests" / "fixtures" / "golden"
+
+        def snapshot_dir(directory):
+            return {
+                path.name: path.read_text(encoding="utf-8")
+                for path in directory.iterdir()
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            out_dir = tmp_path / "out"
+            date_dir = out_dir / "2026-11-30"
+            date_dir.mkdir(parents=True)
+            foreign_file = date_dir / "office-notes.txt"
+            foreign_file.write_text("keep me", encoding="utf-8")
+
+            result = run_cli(
+                [
+                    str(export_path),
+                    "--config",
+                    str(config_path),
+                    "--out",
+                    str(out_dir),
+                    "--as-of",
+                    "2026-11-30",
+                ],
+                cwd=REPO_ROOT,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual(
+                result.stdout,
+                "Processed 35 rows: 20 Stuck Applications across 2 Hiring Managers.\n"
+                f"Wrote 2 Hiring Manager page(s) and index: {date_dir / 'index.html'}\n",
+            )
+            self.assertEqual(
+                sorted(path.name for path in date_dir.iterdir()),
+                [
+                    "index.html",
+                    "office-notes.txt",
+                    "pat-manager.html",
+                    "r-d-manager-olaf.html",
+                ],
+            )
+            for filename in [
+                "index.html",
+                "pat-manager.html",
+                "r-d-manager-olaf.html",
+            ]:
+                with self.subTest(filename=filename):
+                    self.assertEqual(
+                        (date_dir / filename).read_text(encoding="utf-8"),
+                        (golden_dir / filename).read_text(encoding="utf-8"),
+                    )
+            self.assertEqual(foreign_file.read_text(encoding="utf-8"), "keep me")
+
+            before = snapshot_dir(date_dir)
+
+            bad_as_of = run_cli(
+                [
+                    str(export_path),
+                    "--config",
+                    str(config_path),
+                    "--out",
+                    str(out_dir),
+                    "--as-of",
+                    "2026-13-01",
+                ],
+                cwd=REPO_ROOT,
+            )
+            self.assertEqual(bad_as_of.returncode, 1)
+            self.assertEqual(bad_as_of.stdout, "")
+            self.assertEqual(
+                bad_as_of.stderr,
+                "Error: --as-of must be an ISO date (YYYY-MM-DD), got '2026-13-01'\n",
+            )
+            self.assertEqual(snapshot_dir(date_dir), before)
+
+            bad_config = tmp_path / "bad-config.json"
+            bad_config.write_text(
+                json.dumps(
+                    {"stale_days": "seven", "as_of_date": None, "statuses": {}}
+                ),
+                encoding="utf-8",
+            )
+            bad_config_result = run_cli(
+                [
+                    str(export_path),
+                    "--config",
+                    str(bad_config),
+                    "--out",
+                    str(out_dir),
+                    "--as-of",
+                    "2026-11-30",
+                ],
+                cwd=REPO_ROOT,
+            )
+            self.assertEqual(bad_config_result.returncode, 1)
+            self.assertEqual(bad_config_result.stdout, "")
+            self.assertEqual(
+                bad_config_result.stderr,
+                "Error: config key stale_days must be a non-negative integer, "
+                "got 'seven'\n",
+            )
+            self.assertEqual(snapshot_dir(date_dir), before)
+
+            missing_header = tmp_path / "missing-header.csv"
+            missing_header.write_text(
+                "Candidate Name,Email\nAlice,alice@example.com\n", encoding="utf-8"
+            )
+            missing_out = tmp_path / "missing-out"
+            missing_header_result = run_cli(
+                [
+                    str(missing_header),
+                    "--config",
+                    str(config_path),
+                    "--out",
+                    str(missing_out),
+                    "--as-of",
+                    "2026-11-30",
+                ],
+                cwd=REPO_ROOT,
+            )
+            self.assertEqual(missing_header_result.returncode, 1)
+            self.assertEqual(missing_header_result.stdout, "")
+            self.assertEqual(
+                missing_header_result.stderr,
+                "Error: Export is missing required header(s): Job Title, "
+                "Hiring Manager, Status, Status Date, Assessment Score\n",
+            )
+            self.assertFalse(missing_out.exists())
+
+            collision_out = tmp_path / "collision-out"
+            collision_dir = collision_out / "2026-11-30"
+            collision_dir.mkdir(parents=True)
+            collision_file = collision_dir / "pat-manager.html"
+            collision_file.write_text("foreign", encoding="utf-8")
+            collision_before = snapshot_dir(collision_dir)
+            collision_result = run_cli(
+                [
+                    str(export_path),
+                    "--config",
+                    str(config_path),
+                    "--out",
+                    str(collision_out),
+                    "--as-of",
+                    "2026-11-30",
+                ],
+                cwd=REPO_ROOT,
+            )
+            self.assertEqual(collision_result.returncode, 1)
+            self.assertEqual(collision_result.stdout, "")
+            self.assertEqual(
+                collision_result.stderr,
+                f"Error: Output file {collision_file} already exists and was not "
+                "created by stuck_report; refusing to overwrite it\n",
+            )
+            self.assertEqual(snapshot_dir(collision_dir), collision_before)
+
     def test_non_string_stuck_kind_is_a_plain_english_config_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
