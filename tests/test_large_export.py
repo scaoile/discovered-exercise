@@ -19,15 +19,18 @@ HEADER = [
 ]
 
 AS_OF = "2026-11-30"
-STUCK_MANAGERS = [f"Manager {index:02d}" for index in range(1, 11)]
-ZERO_STUCK_MANAGER = "Manager Zero"
+STUCK_HIRING_MANAGERS = [f"Manager {index:02d}" for index in range(1, 11)]
+ZERO_STUCK_HIRING_MANAGER = "Manager Zero"
 
-UNIQUE_ROW_COUNT = 50_000
+EXPECTED_ROWS_READ = 50_000
 EXPECTED_EXACT_DUPLICATES = 3_000
 EXPECTED_CONFLICTS = 1_500
 EXPECTED_STUCK_APPLICATIONS = 24_500
-EXPECTED_MANAGER_PAGES = 10
-EXPECTED_ZERO_STUCK_MANAGERS = 1
+EXPECTED_HIRING_MANAGER_PAGES = 10
+EXPECTED_ZERO_STUCK_HIRING_MANAGERS = 1
+EXPECTED_HIRING_MANAGER_01_STUCK = 2_350
+EXPECTED_HIRING_MANAGER_02_STUCK = 3_350
+EXPECTED_HIRING_MANAGER_01_UNKNOWN_DAYS = 150
 EXPECTED_MISSING_HIRING_MANAGERS = 2_000
 EXPECTED_MISSING_STATUS_DATES = 2_500
 EXPECTED_INVALID_STATUS_DATES = 2_000
@@ -39,12 +42,12 @@ def _row(
     name,
     email,
     job_title,
-    manager,
+    hiring_manager,
     status,
     status_date,
     score="",
 ):
-    return [name, email, job_title, manager, status, status_date, score]
+    return [name, email, job_title, hiring_manager, status, status_date, score]
 
 
 def _build_large_export_rows():
@@ -53,11 +56,11 @@ def _build_large_export_rows():
     Layout (50,000 parsed rows total, As-of Date 2026-11-30, stale > 7 days):
       - 20,000 stuck rows (1,000 stale New candidate, 500 immediate
         Assessment Completed, 300 immediate Interview Requested, and 200 stale
-        Offer Sent per each of 10 managers).
+        Offer Sent per each of 10 Hiring Managers).
       - 11,500 non-stuck rows (6,500 fresh New candidate exactly at the 7-day
         boundary for Manager 01, 5,000 Rejected for Manager Zero).
       - 4,000 Data Note rows (2,000 immediate Assessment Completed with blank
-        scores across the 10 managers, 2,000 fresh New candidate rows with
+        scores across the 10 Hiring Managers, 2,000 fresh New candidate rows with
         scores for Manager Zero).
       - 3,000 exact duplicates copied from the first 3,000 stuck rows.
       - 3,000 rows forming 1,500 conflicting two-row Applications.
@@ -88,7 +91,7 @@ def _build_large_export_rows():
         if len(first_stuck_rows) < EXPECTED_EXACT_DUPLICATES:
             first_stuck_rows.append(list(row))
 
-    for manager in STUCK_MANAGERS:
+    for manager in STUCK_HIRING_MANAGERS:
         for _ in range(1_000):
             add_stuck_row(manager, "New candidate", "2026-11-01", "")
         for _ in range(500):
@@ -104,7 +107,7 @@ def _build_large_export_rows():
                 f"Fresh Candidate {index:05d}",
                 f"fresh{index:05d}@example.com",
                 "Plumber",
-                STUCK_MANAGERS[0],
+                STUCK_HIRING_MANAGERS[0],
                 "New candidate",
                 "2026-11-23",
                 "",
@@ -116,7 +119,7 @@ def _build_large_export_rows():
                 f"Rejected Candidate {index:05d}",
                 f"rejected{index:05d}@example.com",
                 "Electrician",
-                ZERO_STUCK_MANAGER,
+                ZERO_STUCK_HIRING_MANAGER,
                 "Rejected",
                 "2026-11-01",
                 "",
@@ -124,7 +127,7 @@ def _build_large_export_rows():
         )
 
     note_sequence = 0
-    for manager in STUCK_MANAGERS:
+    for manager in STUCK_HIRING_MANAGERS:
         for _ in range(200):
             note_sequence += 1
             rows.append(
@@ -144,7 +147,7 @@ def _build_large_export_rows():
                 f"Early Score Note {index:05d}",
                 f"note-b{index:05d}@example.com",
                 "HVAC Technician",
-                ZERO_STUCK_MANAGER,
+                ZERO_STUCK_HIRING_MANAGER,
                 "New candidate",
                 "2026-11-29",
                 "55",
@@ -160,7 +163,7 @@ def _build_large_export_rows():
                 f"Conflict Candidate {index:05d}",
                 f"conflict{index:05d}@example.com",
                 "Plumber",
-                STUCK_MANAGERS[-1],
+                STUCK_HIRING_MANAGERS[-1],
                 "New candidate",
                 "2026-11-20",
                 "",
@@ -171,7 +174,7 @@ def _build_large_export_rows():
                 f"Conflict Candidate {index:05d}",
                 f"conflict{index:05d}@example.com",
                 "Plumber",
-                STUCK_MANAGERS[-1],
+                STUCK_HIRING_MANAGERS[-1],
                 "Interview Requested",
                 "2026-11-25",
                 "70",
@@ -192,7 +195,7 @@ def _build_large_export_rows():
         )
 
     missing_date_sequence = 0
-    for manager in STUCK_MANAGERS:
+    for manager in STUCK_HIRING_MANAGERS:
         for _ in range(150):
             missing_date_sequence += 1
             rows.append(
@@ -212,7 +215,7 @@ def _build_large_export_rows():
                 f"Stale Missing Date {index:05d}",
                 f"missing-date-stale{index:05d}@example.com",
                 "Plumber",
-                STUCK_MANAGERS[0],
+                STUCK_HIRING_MANAGERS[0],
                 "New candidate",
                 "",
                 "",
@@ -225,7 +228,7 @@ def _build_large_export_rows():
                 f"Immediate Invalid Date {index:05d}",
                 f"invalid-date-immediate{index:05d}@example.com",
                 "Plumber",
-                STUCK_MANAGERS[1],
+                STUCK_HIRING_MANAGERS[1],
                 "Assessment Completed",
                 "2026-02-30",
                 "80",
@@ -237,7 +240,7 @@ def _build_large_export_rows():
                 f"Stale Invalid Date {index:05d}",
                 f"invalid-date-stale{index:05d}@example.com",
                 "Plumber",
-                STUCK_MANAGERS[2],
+                STUCK_HIRING_MANAGERS[2],
                 "New candidate",
                 "not-a-date",
                 "",
@@ -250,14 +253,14 @@ def _build_large_export_rows():
                 f"Unknown Status {index:05d}",
                 f"unknown-status{index:05d}@example.com",
                 "Plumber",
-                STUCK_MANAGERS[3],
+                STUCK_HIRING_MANAGERS[3],
                 "Mystery Status",
                 "2026-11-29",
                 "70",
             )
         )
 
-    assert len(rows) == UNIQUE_ROW_COUNT, len(rows)
+    assert len(rows) == EXPECTED_ROWS_READ, len(rows)
     return rows
 
 
@@ -315,7 +318,7 @@ class LargeExportAcceptanceTests(unittest.TestCase):
 
             index_html = index_path.read_text(encoding="utf-8")
             expected_counts = {
-                "Rows read": UNIQUE_ROW_COUNT,
+                "Rows read": EXPECTED_ROWS_READ,
                 "Exact Duplicates dropped": EXPECTED_EXACT_DUPLICATES,
                 "Conflicts": EXPECTED_CONFLICTS,
                 "Missing Hiring Manager Exceptions": EXPECTED_MISSING_HIRING_MANAGERS,
@@ -324,9 +327,9 @@ class LargeExportAcceptanceTests(unittest.TestCase):
                 "Unknown Status Exceptions": EXPECTED_UNKNOWN_STATUSES,
                 "Malformed Row Exceptions": 0,
                 "Stuck Applications": EXPECTED_STUCK_APPLICATIONS,
-                "Hiring Managers with Stuck Applications": EXPECTED_MANAGER_PAGES,
-                "Hiring Manager pages generated": EXPECTED_MANAGER_PAGES,
-                "Zero-stuck Hiring Managers": EXPECTED_ZERO_STUCK_MANAGERS,
+                "Hiring Managers with Stuck Applications": EXPECTED_HIRING_MANAGER_PAGES,
+                "Hiring Manager pages generated": EXPECTED_HIRING_MANAGER_PAGES,
+                "Zero-stuck Hiring Managers": EXPECTED_ZERO_STUCK_HIRING_MANAGERS,
                 "Data Notes": EXPECTED_DATA_NOTES,
             }
             for label, count in expected_counts.items():
@@ -343,33 +346,42 @@ class LargeExportAcceptanceTests(unittest.TestCase):
                 r">Foreign files</th><td[^>]*>None</td>",
             )
 
-            for manager in STUCK_MANAGERS:
+            for manager in STUCK_HIRING_MANAGERS:
                 slug = manager.lower().replace(" ", "-")
                 self.assertIn(f'href="{slug}.html"', index_html)
             self.assertIn(
                 f"<h2>No stuck candidates this week</h2>\n"
-                f"<ul><li>{ZERO_STUCK_MANAGER}</li></ul>",
+                f"<ul><li>{ZERO_STUCK_HIRING_MANAGER}</li></ul>",
                 index_html,
             )
 
             manager_01_html = (date_dir / "manager-01.html").read_text(
                 encoding="utf-8"
             )
-            self.assertEqual(manager_01_html.count("<tr>"), 2_351)
-            self.assertEqual(manager_01_html.count(">unknown<"), 150)
+            self.assertEqual(
+                manager_01_html.count("<tr>"),
+                EXPECTED_HIRING_MANAGER_01_STUCK + 1,
+            )
+            self.assertEqual(
+                manager_01_html.count(">unknown<"),
+                EXPECTED_HIRING_MANAGER_01_UNKNOWN_DAYS,
+            )
             manager_02_html = (date_dir / "manager-02.html").read_text(
                 encoding="utf-8"
             )
-            self.assertEqual(manager_02_html.count("<tr>"), 3_351)
+            self.assertEqual(
+                manager_02_html.count("<tr>"),
+                EXPECTED_HIRING_MANAGER_02_STUCK + 1,
+            )
 
             self.assertIn(
-                f"Processed {UNIQUE_ROW_COUNT} rows: "
+                f"Processed {EXPECTED_ROWS_READ} rows: "
                 f"{EXPECTED_STUCK_APPLICATIONS} Stuck Applications across "
-                f"{EXPECTED_MANAGER_PAGES} Hiring Managers.",
+                f"{EXPECTED_HIRING_MANAGER_PAGES} Hiring Managers.",
                 result.stdout,
             )
             self.assertIn(
-                f"Wrote {EXPECTED_MANAGER_PAGES} Hiring Manager page(s)",
+                f"Wrote {EXPECTED_HIRING_MANAGER_PAGES} Hiring Manager page(s)",
                 result.stdout,
             )
 
