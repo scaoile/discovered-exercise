@@ -1,6 +1,6 @@
 # Large-Export Evidence
 
-Issue #12 requires a synthetic 50,000-row Export tested through the real CLI seam with deterministic expected counts and timing evidence.
+Issue #12 requires a synthetic 50,000-row Export tested through the real CLI seam with deterministic expected counts and timing evidence. Issue #20 adds the same 50,000-row Export through the real HTTP/web boundary (`POST /generate`) and records the web timing evidence below.
 
 ## Test
 
@@ -46,4 +46,36 @@ Ran 1 test in 1.154s
 OK
 
 [large-export] 50000 rows completed with exit 0 in 0.80s
+```
+
+## Web large-upload acceptance evidence (issue #20)
+
+`tests/test_web.py::WebBoundaryHardeningAcceptanceTests::test_web_server_loopback_static_containment_privacy_and_large_upload`
+
+Run it with:
+
+```bash
+python -m unittest tests.test_web.WebBoundaryHardeningAcceptanceTests.test_web_server_loopback_static_containment_privacy_and_large_upload -v
+```
+
+The acceptance test builds the same deterministic 50,000-row Export fixture from `tests/test_large_export.py`, uploads it as one in-memory multipart CSV through a real loopback HTTP server, and asserts:
+
+- Loopback-only binding on `127.0.0.1`, rejection of the network-wide `--host` option, and one-command browser-open behavior via `stuck_report.web.main`.
+- Successful HTTP 200 results view with the expected Run Summary counts, Index link, and links to all 10 Hiring Manager pages.
+- Every result link resolves over HTTP to the actual generated HTML file with the generator marker and contains no JavaScript or external assets; expected counts are asserted on the results view and `index.html`.
+- Static output containment rejects missing/foreign/traversal/directory requests with 404 and without leaking file contents.
+- No candidate data appears in result URLs, the results/summary response, or captured server output; the uploaded CSV is not persisted to disk.
+- Elapsed wall-clock timing around the upload/generation HTTP request is printed as non-brittle evidence.
+
+Captured on Windows with Python 3.13.5:
+
+```text
+test_web_server_loopback_static_containment_privacy_and_large_upload (tests.test_web.WebBoundaryHardeningAcceptanceTests.test_web_server_loopback_static_containment_privacy_and_large_upload) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.385s
+
+OK
+
+[web-large-export] 50000 rows uploaded and processed in 0.77s
 ```
