@@ -28,16 +28,15 @@ The practical exercise asks for a 5 to 10 minute setup video and short answers a
 | Item | Answer |
 |---|---|
 | Setup video link (Google Drive, Loom, or unlisted YouTube with link access) | TO DO (owner to add link) |
-| Operating system used day to day | TO DO (owner to answer) |
-| Machine used to build (rough specs) | TO DO (owner to answer) |
-| AI coding agents used | TO DO (owner to answer) |
-| Tools for running or coordinating several agents beyond the editor | TO DO (owner to answer) |
+| Operating system used day to day | Windows |
+| Machine used to build (rough specs) | Windows 11 Pro, ASRock B550M Pro4, AMD Ryzen 5 5500 (6 cores, 12 threads), 15.9 GB RAM, NVIDIA GeForce RTX 2070 SUPER |
+| AI coding agents used | OpenCode |
+| Tools for running or coordinating several agents beyond the editor | Orca for per-issue worktrees and agent workspaces, plus OpenCode subagents for delegated tasks such as read-only review |
 | GitHub account | https://github.com/scaoile |
 | Personal website | https://sanji-cl.vercel.app/ |
-| X account | TO DO (owner to answer) |
+| X account | None |
 
 ## Owner checklist before sending
 
 - [ ] Record and link the 5 to 10 minute setup video.
-- [ ] Fill the operating system, machine, AI coding agent, parallel-agent, and X account answers in the table above.
 - [ ] Confirm the repository URL or create the submission zip, and send it with the video link and answers.
