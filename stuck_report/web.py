@@ -21,24 +21,26 @@ from .generate import (
     is_tool_created_html,
 )
 from .runtime import check_python_version
+from .ui import (
+    ALERT_STYLE,
+    BODY_STYLE,
+    BUTTON_PRIMARY_STYLE,
+    BUTTON_SECONDARY_STYLE,
+    FIELD_STYLE,
+    H1_STYLE,
+    HEADER_STRIP_STYLE,
+    INPUT_STYLE,
+    PAGE_SHELL_STYLE,
+    PARAGRAPH_STYLE,
+    RESULTS_BAND_STYLE,
+    embedded_css,
+    render_summary_table,
+    utility_row_html,
+)
 
 
 BIND_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
-
-BODY_STYLE = "font-family: Arial, sans-serif; color: #222; margin: 24px; max-width: 960px;"
-HEADING_STYLE = "font-size: 20px; margin: 0 0 12px;"
-SUBHEADING_STYLE = "font-size: 16px; margin: 20px 0 8px;"
-PARAGRAPH_STYLE = "margin: 0 0 12px;"
-ERROR_STYLE = (
-    "margin: 0 0 16px; padding: 12px; border: 1px solid #b00; "
-    "background-color: #fee; color: #900;"
-)
-TABLE_STYLE = "border-collapse: collapse; width: 100%; font-size: 14px;"
-CELL_STYLE = (
-    "border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top;"
-)
-HEADER_CELL_STYLE = CELL_STYLE + " background-color: #f2f2f2;"
 
 OUTPUT_PATH_RE = re.compile(
     r"^/output/(\d{4}-\d{2}-\d{2})/([A-Za-z0-9][A-Za-z0-9._-]*\.html)$"
@@ -66,7 +68,9 @@ def _page(title: str, body_html: str) -> str:
         '<html lang="en">\n'
         "<head>\n"
         '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{_escape(title)}</title>\n"
+        f"<style>{embedded_css(include_web=True)}</style>\n"
         "</head>\n"
         f'<body style="{BODY_STYLE}">\n'
         f"{body_html}\n"
@@ -75,62 +79,92 @@ def _page(title: str, body_html: str) -> str:
     )
 
 
-def _not_found_page() -> str:
-    return _page(
-        "Not Found",
-        f'<h1 style="{HEADING_STYLE}">Not Found</h1>\n'
-        f'<p style="{PARAGRAPH_STYLE}">No page exists at this address.</p>\n'
-        f'<p style="{PARAGRAPH_STYLE}"><a href="/">Back to the upload form</a></p>',
-    )
-
-
-def _render_summary_table(summary_rows: List[Tuple[str, str]]) -> str:
-    rows_html = "".join(
-        "<tr>"
-        f'<th style="{HEADER_CELL_STYLE}">{_escape(label)}</th>'
-        f'<td style="{CELL_STYLE}">{_escape(value)}</td>'
-        "</tr>"
-        for label, value in summary_rows
-    )
+def _site_header(
+    as_of_text: Optional[str] = None, as_of_label: str = "As-of Date"
+) -> str:
     return (
-        f'<table style="{TABLE_STYLE}">\n'
-        f"<tbody>{rows_html}</tbody>\n"
-        "</table>"
+        f'<header class="site-header" style="{HEADER_STRIP_STYLE}">\n'
+        f"{utility_row_html(as_of_text, as_of_label)}\n"
+        "</header>\n"
     )
+
+
+def _not_found_page() -> str:
+    body = (
+        f'<div class="page-shell" style="{PAGE_SHELL_STYLE}">\n'
+        f"{_site_header()}"
+        "<main>\n"
+        f'<h1 style="{H1_STYLE}">Not Found</h1>\n'
+        f'<p style="{PARAGRAPH_STYLE}">No page exists at this address.</p>\n'
+        f'<p style="{PARAGRAPH_STYLE}"><a class="button-secondary" '
+        f'href="/" style="{BUTTON_SECONDARY_STYLE}">Back to the upload form</a></p>\n'
+        "</main>\n"
+        "</div>"
+    )
+    return _page("Not Found", body)
 
 
 def _home_page(as_of_text: Optional[str], error: Optional[str] = None) -> str:
-    error_html = (
-        f'<p role="alert" style="{ERROR_STYLE}">{_escape(error)}</p>\n'
-        if error
-        else ""
+    error_html = ""
+    described_by = "form-help"
+    export_described_by = "export-help"
+    as_of_described_by = "as-of-help"
+    if error:
+        described_by = "form-help validation-error"
+        export_described_by = "export-help validation-error"
+        as_of_described_by = "as-of-help validation-error"
+        error_html = (
+            f'<div class="alert" role="alert" id="validation-error" '
+            f'aria-labelledby="validation-error-title" tabindex="-1" '
+            f'style="{ALERT_STYLE}">\n'
+            '<p id="validation-error-title" style="margin: 0 0 4px; '
+            'font-weight: 700; color: #9E2F3C;">Nothing was generated</p>\n'
+            f'<p style="margin: 0;">{_escape(error)}</p>\n'
+            "</div>\n"
+        )
+    displayed_as_of = (
+        as_of_text
+        if as_of_text is not None
+        else "unavailable until the config is fixed."
     )
-    if as_of_text is None:
-        as_of_html = (
-            f'<p style="{PARAGRAPH_STYLE}">Effective As-of Date: unavailable '
-            "until the config is fixed.</p>\n"
-        )
-    else:
-        as_of_html = (
-            f'<p style="{PARAGRAPH_STYLE}">'
-            f"Effective As-of Date: {_escape(as_of_text)}</p>\n"
-        )
     body = (
-        f'<h1 style="{HEADING_STYLE}">Stuck Lists</h1>\n'
+        f'<div class="page-shell" style="{PAGE_SHELL_STYLE}">\n'
+        f'{_site_header(displayed_as_of, "Effective As-of Date")}'
+        "<main>\n"
+        f'<h1 style="{H1_STYLE}">Stuck Lists</h1>\n'
+        f'<p style="{PARAGRAPH_STYLE}">Upload this week\'s Discovered '
+        "Export to build a Stuck List for each Hiring Manager. Everything "
+        "runs on this computer.</p>\n"
         f"{error_html}"
-        f"{as_of_html}"
-        '<form method="post" action="/generate" enctype="multipart/form-data">\n'
-        f'<p style="{PARAGRAPH_STYLE}">'
-        '<label for="export">CSV Export</label><br>'
-        '<input id="export" type="file" name="export" accept=".csv,text/csv" required>'
-        "</p>\n"
-        f'<p style="{PARAGRAPH_STYLE}">'
-        '<label for="as_of">As-of Date override (optional, YYYY-MM-DD)</label><br>'
-        '<input id="as_of" type="text" name="as_of" placeholder="YYYY-MM-DD" '
-        'pattern="\\d{4}-\\d{2}-\\d{2}" inputmode="numeric">'
-        "</p>\n"
-        '<button type="submit">Generate</button>\n'
+        f'<form method="post" action="/generate" enctype="multipart/form-data" '
+        f'aria-describedby="{described_by}">\n'
+        f'<p id="form-help" class="help" style="margin: 0 0 16px;">'
+        "Generate writes the Office Manager Index and Hiring Manager pages "
+        "into the local output folder.</p>\n"
+        f'<fieldset class="field" style="{FIELD_STYLE}">\n'
+        "<legend>Upload the Export</legend>\n"
+        '<label for="export">CSV Export</label>\n'
+        f'<input id="export" type="file" name="export" accept=".csv,text/csv" '
+        f'required aria-describedby="{export_described_by}" '
+        f'style="{INPUT_STYLE}">\n'
+        '<p id="export-help" class="help" style="margin: 8px 0 0;">'
+        "Choose the one weekly CSV Export from Discovered.</p>\n"
+        "</fieldset>\n"
+        f'<fieldset class="field" style="{FIELD_STYLE}">\n'
+        "<legend>Check the As-of Date</legend>\n"
+        '<label for="as_of">As-of Date override (optional, YYYY-MM-DD)</label>\n'
+        f'<input id="as_of" type="text" name="as_of" placeholder="YYYY-MM-DD" '
+        'pattern="\\d{4}-\\d{2}-\\d{2}" inputmode="numeric" '
+        f'aria-describedby="{as_of_described_by}" style="{INPUT_STYLE}">\n'
+        '<p id="as-of-help" class="help" style="margin: 8px 0 0;">'
+        "Leave blank to use the effective As-of Date in the header.</p>\n"
+        "</fieldset>\n"
+        f'<p class="form-actions" style="margin: 24px 0 0;">'
+        f'<button class="button-primary" type="submit" '
+        f'style="{BUTTON_PRIMARY_STYLE}">Generate</button></p>\n'
         "</form>\n"
+        "</main>\n"
+        "</div>"
     )
     return _page("Stuck Lists", body)
 
@@ -183,28 +217,46 @@ def _results_page(result: GenerationResult) -> str:
     ]
 
     index_href = f"/output/{quote(date_text)}/index.html"
-    links = [
-        f'<li><a href="{_escape(index_href)}">Office Manager Index (index.html)</a></li>'
-    ]
+    manager_links = []
     for manager_page in result.manager_pages:
         href = (
             f"/output/{quote(date_text)}/"
             f"{quote(manager_page.filename)}"
         )
-        links.append(
+        manager_links.append(
             f'<li><a href="{_escape(href)}">'
-            f"{_escape(manager_page.hiring_manager)}"
-            f" ({_escape(manager_page.filename)})</a></li>"
+            f"{_escape(manager_page.hiring_manager)} "
+            f'<span style="font-weight: 400; color: #465761;">'
+            f"({_escape(manager_page.filename)})</span></a></li>"
         )
+    manager_list_html = (
+        f'<ul class="ledger-list">{"".join(manager_links)}</ul>'
+        if manager_links
+        else "<p>No Hiring Manager pages were generated this week.</p>"
+    )
 
     body = (
-        f'<h1 style="{HEADING_STYLE}">Stuck Lists Generated</h1>\n'
-        f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(date_text)}</p>\n'
-        f'<h2 style="{SUBHEADING_STYLE}">Run Summary</h2>\n'
-        f"{_render_summary_table(summary_rows)}\n"
-        f'<h2 style="{SUBHEADING_STYLE}">Generated Pages</h2>\n'
-        f"<ul>{''.join(links)}</ul>\n"
-        f'<p style="{PARAGRAPH_STYLE}"><a href="/">Generate more Stuck Lists</a></p>\n'
+        f'<div class="page-shell" style="{PAGE_SHELL_STYLE}">\n'
+        f'{_site_header(date_text, "As-of Date")}'
+        "<main>\n"
+        f'<h1 style="{H1_STYLE}">Stuck Lists Generated</h1>\n'
+        f'<section class="results-band" style="{RESULTS_BAND_STYLE}">\n'
+        f'<p style="margin: 0 0 12px;"><a class="button-primary" '
+        f'href="{_escape(index_href)}" style="{BUTTON_PRIMARY_STYLE}">'
+        "Open Office Manager Index</a></p>\n"
+        '<p style="margin: 0 0 16px;">The Office Manager Index shows the Run '
+        "Summary, Exceptions, Data Notes, and links to each Hiring Manager "
+        "Stuck List.</p>\n"
+        '<h2 style="margin-top: 8px;">Run Summary</h2>\n'
+        f"{render_summary_table(summary_rows, f'Run Summary for As-of Date {date_text}')}\n"
+        "</section>\n"
+        "<h2>Generated Pages</h2>\n"
+        f"{manager_list_html}\n"
+        f'<p style="margin: 24px 0 0;"><a class="button-secondary" '
+        f'href="/" style="{BUTTON_SECONDARY_STYLE}">'
+        "Generate more Stuck Lists</a></p>\n"
+        "</main>\n"
+        "</div>"
     )
     return _page("Stuck Lists Generated", body)
 
@@ -377,10 +429,15 @@ class StuckReportRequestHandler(BaseHTTPRequestHandler):
                 500,
                 _page(
                     "Error",
-                    f'<h1 style="{HEADING_STYLE}">Error</h1>\n'
-                    f'<p role="alert" style="{ERROR_STYLE}">'
+                    f'<div class="page-shell" style="{PAGE_SHELL_STYLE}">\n'
+                    f"{_site_header()}"
+                    "<main>\n"
+                    f'<h1 style="{H1_STYLE}">Error</h1>\n'
+                    f'<div class="alert" role="alert" style="{ALERT_STYLE}">'
                     "An unexpected error occurred while generating the Stuck Lists."
-                    "</p>",
+                    "</div>\n"
+                    "</main>\n"
+                    "</div>",
                 ),
             )
             return
