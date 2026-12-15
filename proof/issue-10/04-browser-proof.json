@@ -1,0 +1,419 @@
+{
+  "edgeVersion": "Edg/159.0.4402.55",
+  "pageUrl": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html",
+  "events": {
+    "console": [],
+    "exceptions": [],
+    "logEntries": [],
+    "dialogs": [],
+    "requests": [
+      {
+        "url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html",
+        "method": "GET",
+        "type": "Document"
+      },
+      {
+        "url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html",
+        "method": "GET",
+        "type": "Document"
+      },
+      {
+        "url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html",
+        "method": "GET",
+        "type": "Document"
+      },
+      {
+        "url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html",
+        "method": "GET",
+        "type": "Document"
+      }
+    ],
+    "loadingFailed": []
+  },
+  "pages": {
+    "index": {
+      "url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html",
+      "documentUrl": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html",
+      "title": "Office Manager Index",
+      "lang": "en",
+      "charset": "UTF-8",
+      "generatorMeta": "stuck-report",
+      "headings": [
+        "Run Summary",
+        "Stuck Lists",
+        "No stuck candidates this week",
+        "Dropped Exact Duplicates",
+        "Conflicts",
+        "Exceptions: Missing Hiring Manager",
+        "Exceptions: Missing Status Date",
+        "Exceptions: Invalid or Ambiguous Status Date",
+        "Exceptions: Unknown Status",
+        "Exceptions: Malformed Row",
+        "Data Notes"
+      ],
+      "anchors": [
+        {
+          "text": "Pat Manager",
+          "hrefAttr": "pat-manager.html",
+          "resolved": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html",
+          "resolvedPathname": "/C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html"
+        },
+        {
+          "text": "R&D <Manager> \"Ölaf\"",
+          "hrefAttr": "r-d-manager-olaf.html",
+          "resolved": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html",
+          "resolvedPathname": "/C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html"
+        }
+      ],
+      "resourceElementTags": [],
+      "scriptCount": 0,
+      "inlineStyleCount": 247,
+      "linkCount": 2,
+      "bodyText": "Office Manager Index\n\nAs-of Date: 2026-11-30\n\nRun Summary\nRows read\t35\nExact Duplicates dropped\t2\nConflicts\t2\nMissing Hiring Manager Exceptions\t2\nMissing Status Date Exceptions\t2\nInvalid or Ambiguous Status Date Exceptions\t4\nUnknown Status Exceptions\t2\nMalformed Row Exceptions\t2\nStuck Applications\t20\nHiring Managers with Stuck Applications\t2\nHiring Manager pages generated\t2\nZero-stuck Hiring Managers\t1\nData Notes\t4\nIgnored extra columns\tPreferred Contact\nForeign files\tnotes & café.txt\nStuck Lists\nPat Manager\nR&D <Manager> \"Ölaf\"\nNo stuck candidates this week\nQuinn Manager\nDropped Exact Duplicates\nLine 11 duplicates line 2: Alice Adams (alice@example.com), Plumber - exact duplicate row dropped\nLine 33 duplicates line 32: Éxc <eption> & \"Quoted\" (escape+html@example.com), HVAC <Tech> & Co - exact duplicate row dropped\nConflicts\n\nRows for the same Application disagree on one or more fields; the Application is excluded from Hiring Manager lists until reviewed.\n\nConflict at lines 12, 13\nLine\tCandidate\tEmail\tJob Title\tHiring Manager\tStatus\tStatus Date\tAssessment Score\tExtra Column Values\n12\tJordan Conflict\tjordan@example.com\tPlumber\tPat Manager\tAssessment Completed\t2026-11-29\t80\tEXTRA-CONTACT-KAPPA\n13\tJordan Conflict\tjordan@example.com\tPlumber\tPat Manager\tNew candidate\t2026-11-25\t80\tEXTRA-CONTACT-LAMBDA\nConflict at lines 36, 37\nLine\tCandidate\tEmail\tJob Title\tHiring Manager\tStatus\tStatus Date\tAssessment Score\tExtra Column Values\n36\tCónflict <Person> & \"Q\"\tconflict+html@example.com\tPlumber\tCónflict <Manager> & Co\tAssessment Completed\t2026-11-29\t80\tEXTRA-CONFLICT-ONE\n37\tCónflict <Person> & \"Q\"\tconflict+html@example.com\tPlumber\tCónflict <Manager> & Co\tNew candidate\t2026-11-25\t80\tEXTRA-CONFLICT-TWO\nExceptions: Missing Hiring Manager\nLine\tCandidate\tEmail\tJob Title\tHiring Manager\tStatus\tStatus Date\tReason\n27\tNora No Manager\tnora@example.com\tPlumber\t\tAssessment Completed\t2026-11-29\tHiring Manager is blank; the Application cannot be assigned and is not inferred from Job Title\n34\tLéa <NoManager> & \"Quoted\"\tlea+html@example.com\tPlumber & <Pipe>\t\tAssessment Completed\t2026-11-29\tHiring Manager is blank; the Application cannot be assigned and is not inferred from Job Title\nExceptions: Missing Status Date\nLine\tCandidate\tEmail\tJob Title\tHiring Manager\tStatus\tStatus Date\tReason\n28\tImmediate No Date\timmediate-nodate@example.com\tPlumber\tPat Manager\tAssessment Completed\t\tStatus Date is missing; this immediate-stuck Status still appears on the Hiring Manager's Stuck List with days marked unknown\n29\tStale No Date\tstale-nodate@example.com\tPlumber\tPat Manager\tNew candidate\t\tStatus Date is missing; cannot determine whether the stale threshold was exceeded, so the Application is only reported in Exceptions\nExceptions: Invalid or Ambiguous Status Date\nLine\tCandidate\tEmail\tJob Title\tHiring Manager\tStatus\tStatus Date\tReason\n7\tFrank Future\tfrank@example.com\tPlumber\tPat Manager\tAssessment Completed\t12/01/2026\tInvalid or ambiguous Status Date '12/01/2026': future Status Date '12/01/2026' is after As-of Date 2026-11-30\n8\tGina Guess\tgina@example.com\tPlumber\tPat Manager\tAssessment Completed\t29/11/2026\tInvalid or ambiguous Status Date '29/11/2026': unsupported or ambiguous Status Date '29/11/2026': day-first dates are not accepted\n9\tHank Holiday\thank@example.com\tPlumber\tPat Manager\tAssessment Completed\t2026-02-30\tInvalid or ambiguous Status Date '2026-02-30': invalid calendar date '2026-02-30': day is out of range for month\n10\tIris Invalid\tiris@example.com\tPlumber\tPat Manager\tAssessment Completed\tNovember 29 2026\tInvalid or ambiguous Status Date 'November 29 2026': unsupported Status Date format 'November 29 2026'; expected YYYY-MM-DD, D Mon YYYY, or M/D/YYYY\nExceptions: Unknown Status\nLine\tCandidate\tEmail\tJob Title\tHiring Manager\tStatus\tStatus Date\tReason\n30\tUnknown Status\tunknown@example.com\tPlumber\tQuinn Manager\tEnigma Status\t2026-11-29\tUnknown Status 'Enigma Status' is not configured; the Application is not guessed into a stuck category\n32\tÉxc <eption> & \"Quoted\"\tescape+html@example.com\tHVAC <Tech> & Co\tQuinn Manager\tMystery <Status> & \"?\"\t2026-11-29\tUnknown Status 'Mystery <Status> & \"?\"' is not configured; the Application is not guessed into a stuck category\nExceptions: Malformed Row\nLine 26: expected 8 fields, found 6 (row values: Assessment Completed | broken-row@example.com | Breaking Row | 2026-11-29 | Plumber | Pat Manager)\nLine 38: expected 8 fields, found 7 (row values: Assessment Completed | broken-html@example.com | Breaking <Row> & \"Quoted\" | 2026-11-29 | Plumber | Pat Manager | 80)\nData Notes\nLine\tCandidate\tEmail\tJob Title\tHiring Manager\tStatus\tAssessment Score\tData Note\n19\tMissing Score\tmissing@example.com\tPlumber\tPat Manager\tAssessment Completed\t\tStatus/score mismatch: Status 'Assessment Completed' has a blank Assessment Score\n20\tNew Score\tnewscore@example.com\tElectrician\tQuinn Manager\tNew candidate\t55\tStatus/score mismatch: Status 'New candidate' has an Assessment Score of 55\n21\tSend Score\tsendscore@example.com\tPlumber\tPat Manager\tSend Assessment\t40\tStatus/score mismatch: Status 'Send Assessment' has an Assessment Score of 40\n35\tNöte <Score> & \"Mismatch\"\tnote+html@example.com\tPlumber\tQuinn Manager\tNew candidate\t<55> & \"A\"\tStatus/score mismatch: Status 'New candidate' has an Assessment Score of <55> & \"A\"",
+      "screenshot": {
+        "file": "C:\\Users\\NONAME\\AppData\\Local\\Temp\\opencode\\issue-10-proof\\05-index-screenshot.png",
+        "width": 1440,
+        "height": 2578
+      }
+    },
+    "escapedManager": {
+      "url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html",
+      "title": "Stuck List - R&D <Manager> \"Ölaf\"",
+      "lang": "en",
+      "charset": "UTF-8",
+      "generatorMeta": "stuck-report",
+      "h1": "Stuck List: R&D <Manager> \"Ölaf\"",
+      "asOfText": "As-of Date: 2026-11-30",
+      "headers": [
+        "Candidate",
+        "Email",
+        "Job Title",
+        "Status",
+        "Stuck Reason",
+        "Days Stuck",
+        "Suggested Next Action",
+        "Assessment Score"
+      ],
+      "rows": [
+        [
+          "Zoë <script>alert(\"x\")</script> & Co",
+          "zoe+html@example.com",
+          "Plumber & <Main>",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "1",
+          "Call candidate to schedule interview",
+          "Score <80> & \"ç\""
+        ]
+      ],
+      "resourceElementTags": [],
+      "scriptCount": 0,
+      "anchorCount": 0,
+      "inlineStyleCount": 20,
+      "bodyText": "Stuck List: R&D <Manager> \"Ölaf\"\n\nAs-of Date: 2026-11-30\n\nCandidate\tEmail\tJob Title\tStatus\tStuck Reason\tDays Stuck\tSuggested Next Action\tAssessment Score\nZoë <script>alert(\"x\")</script> & Co\tzoe+html@example.com\tPlumber & <Main>\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\t1\tCall candidate to schedule interview\tScore <80> & \"ç\"",
+      "screenshot": {
+        "file": "C:\\Users\\NONAME\\AppData\\Local\\Temp\\opencode\\issue-10-proof\\06-r-d-manager-olaf-screenshot.png",
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    "patManager": {
+      "url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html",
+      "title": "Stuck List - Pat Manager",
+      "lang": "en",
+      "charset": "UTF-8",
+      "generatorMeta": "stuck-report",
+      "h1": "Stuck List: Pat Manager",
+      "asOfText": "As-of Date: 2026-11-30",
+      "headers": [
+        "Candidate",
+        "Email",
+        "Job Title",
+        "Status",
+        "Stuck Reason",
+        "Days Stuck",
+        "Suggested Next Action",
+        "Assessment Score"
+      ],
+      "rows": [
+        [
+          "Both Reasons",
+          "both@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed); Stale for 10 days in status (threshold: 7 days)",
+          "10",
+          "Call candidate to schedule interview",
+          "85"
+        ],
+        [
+          "Bob Brown",
+          "bob@example.com",
+          "Electrician",
+          "New candidate",
+          "Stale for 8 days in status (threshold: 7 days)",
+          "8",
+          "Contact candidate and send assessment, or close if no longer active",
+          ""
+        ],
+        [
+          "Boundary Eight",
+          "boundary8@example.com",
+          "Plumber",
+          "New candidate",
+          "Stale for 8 days in status (threshold: 7 days)",
+          "8",
+          "Contact candidate and send assessment, or close if no longer active",
+          ""
+        ],
+        [
+          "Mia Multi",
+          "mia@example.com",
+          "HVAC Technician",
+          "New candidate",
+          "Stale for 8 days in status (threshold: 7 days)",
+          "8",
+          "Contact candidate and send assessment, or close if no longer active",
+          ""
+        ],
+        [
+          "Send Score",
+          "sendscore@example.com",
+          "Plumber",
+          "Send Assessment",
+          "Stale for 8 days in status (threshold: 7 days)",
+          "8",
+          "Remind candidate to complete assessment; close if unresponsive",
+          "40"
+        ],
+        [
+          "Alice Adams",
+          "alice@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "1",
+          "Call candidate to schedule interview",
+          "80"
+        ],
+        [
+          "Dana Date",
+          "dana@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "1",
+          "Call candidate to schedule interview",
+          "80"
+        ],
+        [
+          "Evan Example",
+          "evan@example.com",
+          "Plumber",
+          "Interview Requested",
+          "Immediate follow-up required (status: Interview Requested)",
+          "1",
+          "Follow up on the interview invitation and help them book",
+          "70"
+        ],
+        [
+          "Mia Multi",
+          "mia@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "1",
+          "Call candidate to schedule interview",
+          "80"
+        ],
+        [
+          "adam ant",
+          "adam@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "0",
+          "Call candidate to schedule interview",
+          "80"
+        ],
+        [
+          "Missing Score",
+          "missing@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "0",
+          "Call candidate to schedule interview",
+          ""
+        ],
+        [
+          "Tie Break",
+          "tie@example.com",
+          "Electrician",
+          "Interview Requested",
+          "Immediate follow-up required (status: Interview Requested)",
+          "0",
+          "Follow up on the interview invitation and help them book",
+          "70"
+        ],
+        [
+          "Tie Break",
+          "tie@example.com",
+          "Plumber",
+          "Interview Requested",
+          "Immediate follow-up required (status: Interview Requested)",
+          "0",
+          "Follow up on the interview invitation and help them book",
+          "70"
+        ],
+        [
+          "Zara Zed",
+          "zara@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "0",
+          "Call candidate to schedule interview",
+          "80"
+        ],
+        [
+          "Frank Future",
+          "frank@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "unknown",
+          "Call candidate to schedule interview",
+          "75"
+        ],
+        [
+          "Gina Guess",
+          "gina@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "unknown",
+          "Call candidate to schedule interview",
+          "65"
+        ],
+        [
+          "Hank Holiday",
+          "hank@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "unknown",
+          "Call candidate to schedule interview",
+          "60"
+        ],
+        [
+          "Immediate No Date",
+          "immediate-nodate@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "unknown",
+          "Call candidate to schedule interview",
+          "80"
+        ],
+        [
+          "Iris Invalid",
+          "iris@example.com",
+          "Plumber",
+          "Assessment Completed",
+          "Immediate follow-up required (status: Assessment Completed)",
+          "unknown",
+          "Call candidate to schedule interview",
+          "55"
+        ]
+      ],
+      "resourceElementTags": [],
+      "scriptCount": 0,
+      "anchorCount": 0,
+      "inlineStyleCount": 164,
+      "bodyText": "Stuck List: Pat Manager\n\nAs-of Date: 2026-11-30\n\nCandidate\tEmail\tJob Title\tStatus\tStuck Reason\tDays Stuck\tSuggested Next Action\tAssessment Score\nBoth Reasons\tboth@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed); Stale for 10 days in status (threshold: 7 days)\t10\tCall candidate to schedule interview\t85\nBob Brown\tbob@example.com\tElectrician\tNew candidate\tStale for 8 days in status (threshold: 7 days)\t8\tContact candidate and send assessment, or close if no longer active\t\nBoundary Eight\tboundary8@example.com\tPlumber\tNew candidate\tStale for 8 days in status (threshold: 7 days)\t8\tContact candidate and send assessment, or close if no longer active\t\nMia Multi\tmia@example.com\tHVAC Technician\tNew candidate\tStale for 8 days in status (threshold: 7 days)\t8\tContact candidate and send assessment, or close if no longer active\t\nSend Score\tsendscore@example.com\tPlumber\tSend Assessment\tStale for 8 days in status (threshold: 7 days)\t8\tRemind candidate to complete assessment; close if unresponsive\t40\nAlice Adams\talice@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\t1\tCall candidate to schedule interview\t80\nDana Date\tdana@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\t1\tCall candidate to schedule interview\t80\nEvan Example\tevan@example.com\tPlumber\tInterview Requested\tImmediate follow-up required (status: Interview Requested)\t1\tFollow up on the interview invitation and help them book\t70\nMia Multi\tmia@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\t1\tCall candidate to schedule interview\t80\nadam ant\tadam@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\t0\tCall candidate to schedule interview\t80\nMissing Score\tmissing@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\t0\tCall candidate to schedule interview\t\nTie Break\ttie@example.com\tElectrician\tInterview Requested\tImmediate follow-up required (status: Interview Requested)\t0\tFollow up on the interview invitation and help them book\t70\nTie Break\ttie@example.com\tPlumber\tInterview Requested\tImmediate follow-up required (status: Interview Requested)\t0\tFollow up on the interview invitation and help them book\t70\nZara Zed\tzara@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\t0\tCall candidate to schedule interview\t80\nFrank Future\tfrank@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\tunknown\tCall candidate to schedule interview\t75\nGina Guess\tgina@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\tunknown\tCall candidate to schedule interview\t65\nHank Holiday\thank@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\tunknown\tCall candidate to schedule interview\t60\nImmediate No Date\timmediate-nodate@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\tunknown\tCall candidate to schedule interview\t80\nIris Invalid\tiris@example.com\tPlumber\tAssessment Completed\tImmediate follow-up required (status: Assessment Completed)\tunknown\tCall candidate to schedule interview\t55",
+      "screenshot": {
+        "file": "C:\\Users\\NONAME\\AppData\\Local\\Temp\\opencode\\issue-10-proof\\07-pat-manager-screenshot.png",
+        "width": 1440,
+        "height": 1014
+      }
+    }
+  },
+  "assertions": {
+    "indexHasNoScriptElements": true,
+    "indexHasNoResourceElements": true,
+    "managersHasNoScriptElements": true,
+    "managersHaveNoResourceElements": true,
+    "escapedManagerTitleText": true,
+    "escapedManagerH1Exact": "Stuck List: R&D <Manager> \"Ölaf\"",
+    "specialCharactersVisibleInManager": true,
+    "escapedRow": [
+      "Zoë <script>alert(\"x\")</script> & Co",
+      "zoe+html@example.com",
+      "Plumber & <Main>",
+      "Assessment Completed",
+      "Immediate follow-up required (status: Assessment Completed)",
+      "1",
+      "Call candidate to schedule interview",
+      "Score <80> & \"ç\""
+    ],
+    "managerColumns": [
+      "Candidate",
+      "Email",
+      "Job Title",
+      "Status",
+      "Stuck Reason",
+      "Days Stuck",
+      "Suggested Next Action",
+      "Assessment Score"
+    ],
+    "managerColumnsMatchContract": true,
+    "missingScoreCellBlank": true,
+    "missingScoreRow": [
+      "Missing Score",
+      "missing@example.com",
+      "Plumber",
+      "Assessment Completed",
+      "Immediate follow-up required (status: Assessment Completed)",
+      "0",
+      "Call candidate to schedule interview",
+      ""
+    ],
+    "immediateNoDateDaysUnknown": true,
+    "immediateNoDateRow": [
+      "Immediate No Date",
+      "immediate-nodate@example.com",
+      "Plumber",
+      "Assessment Completed",
+      "Immediate follow-up required (status: Assessment Completed)",
+      "unknown",
+      "Call candidate to schedule interview",
+      "80"
+    ],
+    "indexLinksResolved": [
+      {
+        "text": "Pat Manager",
+        "hrefAttr": "pat-manager.html",
+        "resolved": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html",
+        "resolvedPathname": "/C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html"
+      },
+      {
+        "text": "R&D <Manager> \"Ölaf\"",
+        "hrefAttr": "r-d-manager-olaf.html",
+        "resolved": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html",
+        "resolvedPathname": "/C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html"
+      }
+    ],
+    "indexLinksWorkedByClicking": true,
+    "noConsoleErrors": true,
+    "noDialogs": true,
+    "noFailedRequests": true,
+    "requestedUrls": [
+      "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html",
+      "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html",
+      "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html",
+      "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html"
+    ],
+    "onlyFileRequests": true
+  }
+}

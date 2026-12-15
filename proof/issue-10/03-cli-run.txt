@@ -1,0 +1,3 @@
+Processed 35 rows: 20 Stuck Applications across 2 Hiring Managers.
+Wrote 2 Hiring Manager page(s) and index: C:\Users\NONAME\AppData\Local\Temp\opencode\issue-10-proof\output\2026-11-30\index.html
+EXIT=0

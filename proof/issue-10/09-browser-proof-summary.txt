@@ -1,0 +1,30 @@
+Browser: Edg/159.0.4402.55
+Assertions:
+  indexHasNoScriptElements: True
+  indexHasNoResourceElements: True
+  managersHasNoScriptElements: True
+  managersHaveNoResourceElements: True
+  escapedManagerTitleText: True
+  escapedManagerH1Exact: Stuck List: R&D <Manager> "Ölaf"
+  specialCharactersVisibleInManager: True
+  managerColumnsMatchContract: True
+  missingScoreCellBlank: True
+  immediateNoDateDaysUnknown: True
+  indexLinksWorkedByClicking: True
+  noConsoleErrors: True
+  noDialogs: True
+  noFailedRequests: True
+  onlyFileRequests: True
+Manager columns: Candidate | Email | Job Title | Status | Stuck Reason | Days Stuck | Suggested Next Action | Assessment Score
+Escaped manager H1: Stuck List: R&D <Manager> "Ölaf"
+Escaped row: ["Zoë <script>alert(\"x\")</script> & Co", "zoe+html@example.com", "Plumber & <Main>", "Assessment Completed", "Immediate follow-up required (status: Assessment Completed)", "1", "Call candidate to schedule interview", "Score <80> & \"ç\""]
+Missing Score row: ["Missing Score", "missing@example.com", "Plumber", "Assessment Completed", "Immediate follow-up required (status: Assessment Completed)", "0", "Call candidate to schedule interview", ""]
+Immediate No Date row: ["Immediate No Date", "immediate-nodate@example.com", "Plumber", "Assessment Completed", "Immediate follow-up required (status: Assessment Completed)", "unknown", "Call candidate to schedule interview", "80"]
+Index anchors: [{"text": "Pat Manager", "hrefAttr": "pat-manager.html", "resolved": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html", "resolvedPathname": "/C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html"}, {"text": "R&D <Manager> \"Ölaf\"", "hrefAttr": "r-d-manager-olaf.html", "resolved": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html", "resolvedPathname": "/C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html"}]
+Index h2 headings: ["Run Summary", "Stuck Lists", "No stuck candidates this week", "Dropped Exact Duplicates", "Conflicts", "Exceptions: Missing Hiring Manager", "Exceptions: Missing Status Date", "Exceptions: Invalid or Ambiguous Status Date", "Exceptions: Unknown Status", "Exceptions: Malformed Row", "Data Notes"]
+Network requests: [{"url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html", "method": "GET", "type": "Document"}, {"url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/r-d-manager-olaf.html", "method": "GET", "type": "Document"}, {"url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/index.html", "method": "GET", "type": "Document"}, {"url": "file:///C:/Users/NONAME/AppData/Local/Temp/opencode/issue-10-proof/output/2026-11-30/pat-manager.html", "method": "GET", "type": "Document"}]
+Console events: []
+Exceptions: []
+Log entries: []
+Dialogs: []
+Loading failed: []

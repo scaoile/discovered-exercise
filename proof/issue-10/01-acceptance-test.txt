@@ -1,0 +1,7 @@
+test_rendered_html_contract_and_escaping (tests.test_html_contract.HtmlContractAcceptanceTests.test_rendered_html_contract_and_escaping) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.132s
+
+OK
+ACCEPTANCE_EXIT=0
