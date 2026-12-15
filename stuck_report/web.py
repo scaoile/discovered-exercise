@@ -24,24 +24,18 @@ from .runtime import check_python_version
 from .ui import (
     ALERT_STYLE,
     BODY_STYLE,
-    BRAND_STYLE,
     BUTTON_PRIMARY_STYLE,
     BUTTON_SECONDARY_STYLE,
-    CAPTION_STYLE,
     FIELD_STYLE,
     H1_STYLE,
     HEADER_STRIP_STYLE,
     INPUT_STYLE,
     PAGE_SHELL_STYLE,
     PARAGRAPH_STYLE,
-    PRIVACY_STYLE,
     RESULTS_BAND_STYLE,
-    SUMMARY_LABEL_STYLE,
-    SUMMARY_TABLE_STYLE,
-    SUMMARY_VALUE_STYLE,
-    TABLE_SCROLL_STYLE,
-    UTILITY_ROW_STYLE,
     embedded_css,
+    render_summary_table,
+    utility_row_html,
 )
 
 
@@ -76,7 +70,7 @@ def _page(title: str, body_html: str) -> str:
         '<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{_escape(title)}</title>\n"
-        f"<style>{embedded_css(include_print=False)}</style>\n"
+        f"<style>{embedded_css(include_web=True)}</style>\n"
         "</head>\n"
         f'<body style="{BODY_STYLE}">\n'
         f"{body_html}\n"
@@ -85,14 +79,12 @@ def _page(title: str, body_html: str) -> str:
     )
 
 
-def _site_header() -> str:
+def _site_header(
+    as_of_text: Optional[str] = None, as_of_label: str = "As-of Date"
+) -> str:
     return (
         f'<header class="site-header" style="{HEADER_STRIP_STYLE}">\n'
-        f'<div class="utility-row" style="{UTILITY_ROW_STYLE}">\n'
-        f'<span style="{BRAND_STYLE}">Stuck Lists</span>\n'
-        f'<span style="{PRIVACY_STYLE}">'
-        "Local only — candidate data stays on this computer</span>\n"
-        "</div>\n"
+        f"{utility_row_html(as_of_text, as_of_label)}\n"
         "</header>\n"
     )
 
@@ -112,57 +104,32 @@ def _not_found_page() -> str:
     return _page("Not Found", body)
 
 
-def _render_summary_table(
-    summary_rows: List[Tuple[str, str]], date_text: str
-) -> str:
-    rows_html = "".join(
-        "<tr>"
-        f'<th scope="row" style="{SUMMARY_LABEL_STYLE}">{_escape(label)}</th>'
-        f'<td style="{SUMMARY_VALUE_STYLE}">{_escape(value)}</td>'
-        "</tr>"
-        for label, value in summary_rows
-    )
-    inner = (
-        f'<table style="{SUMMARY_TABLE_STYLE}">\n'
-        f'<caption style="{CAPTION_STYLE}">Run Summary for As-of Date '
-        f"{_escape(date_text)}</caption>\n"
-        f"<tbody>{rows_html}</tbody>\n"
-        "</table>"
-    )
-    return (
-        f'<div class="table-scroll" role="region" aria-label="Run Summary" '
-        f'tabindex="0" style="{TABLE_SCROLL_STYLE}">\n'
-        f"{inner}\n"
-        "</div>"
-    )
-
-
 def _home_page(as_of_text: Optional[str], error: Optional[str] = None) -> str:
     error_html = ""
     described_by = "form-help"
+    export_described_by = "export-help"
+    as_of_described_by = "as-of-help"
     if error:
-        described_by = "validation-error"
+        described_by = "form-help validation-error"
+        export_described_by = "export-help validation-error"
+        as_of_described_by = "as-of-help validation-error"
         error_html = (
             f'<div class="alert" role="alert" id="validation-error" '
-            f'tabindex="-1" style="{ALERT_STYLE}">\n'
-            '<p style="margin: 0 0 4px; font-weight: 700; color: #9E2F3C;">'
-            "Nothing was generated</p>\n"
+            f'aria-labelledby="validation-error-title" tabindex="-1" '
+            f'style="{ALERT_STYLE}">\n'
+            '<p id="validation-error-title" style="margin: 0 0 4px; '
+            'font-weight: 700; color: #9E2F3C;">Nothing was generated</p>\n'
             f'<p style="margin: 0;">{_escape(error)}</p>\n'
             "</div>\n"
         )
-    if as_of_text is None:
-        as_of_html = (
-            f'<p style="margin: 0 0 16px; font-weight: 700;">'
-            "Effective As-of Date: unavailable until the config is fixed.</p>\n"
-        )
-    else:
-        as_of_html = (
-            f'<p style="margin: 0 0 16px; font-weight: 700;">'
-            f"Effective As-of Date: {_escape(as_of_text)}</p>\n"
-        )
+    displayed_as_of = (
+        as_of_text
+        if as_of_text is not None
+        else "unavailable until the config is fixed."
+    )
     body = (
         f'<div class="page-shell" style="{PAGE_SHELL_STYLE}">\n'
-        f"{_site_header()}"
+        f'{_site_header(displayed_as_of, "Effective As-of Date")}'
         "<main>\n"
         f'<h1 style="{H1_STYLE}">Stuck Lists</h1>\n'
         f'<p style="{PARAGRAPH_STYLE}">Upload this week\'s Discovered '
@@ -178,21 +145,19 @@ def _home_page(as_of_text: Optional[str], error: Optional[str] = None) -> str:
         "<legend>Upload the Export</legend>\n"
         '<label for="export">CSV Export</label>\n'
         f'<input id="export" type="file" name="export" accept=".csv,text/csv" '
-        f'required aria-describedby="export-help" style="{INPUT_STYLE}">\n'
-        '<p id="export-help" class="help" style="margin: 8px 0 0; '
-        'color: #465761; font-size: 14px;">Choose the one weekly CSV Export '
-        "from Discovered.</p>\n"
+        f'required aria-describedby="{export_described_by}" '
+        f'style="{INPUT_STYLE}">\n'
+        '<p id="export-help" class="help" style="margin: 8px 0 0;">'
+        "Choose the one weekly CSV Export from Discovered.</p>\n"
         "</fieldset>\n"
         f'<fieldset class="field" style="{FIELD_STYLE}">\n'
         "<legend>Check the As-of Date</legend>\n"
-        f"{as_of_html}"
         '<label for="as_of">As-of Date override (optional, YYYY-MM-DD)</label>\n'
         f'<input id="as_of" type="text" name="as_of" placeholder="YYYY-MM-DD" '
         'pattern="\\d{4}-\\d{2}-\\d{2}" inputmode="numeric" '
-        f'aria-describedby="as-of-help" style="{INPUT_STYLE}">\n'
-        '<p id="as-of-help" class="help" style="margin: 8px 0 0; '
-        'color: #465761; font-size: 14px;">Leave blank to use the effective '
-        "As-of Date shown above.</p>\n"
+        f'aria-describedby="{as_of_described_by}" style="{INPUT_STYLE}">\n'
+        '<p id="as-of-help" class="help" style="margin: 8px 0 0;">'
+        "Leave blank to use the effective As-of Date in the header.</p>\n"
         "</fieldset>\n"
         f'<p class="form-actions" style="margin: 24px 0 0;">'
         f'<button class="button-primary" type="submit" '
@@ -272,10 +237,9 @@ def _results_page(result: GenerationResult) -> str:
 
     body = (
         f'<div class="page-shell" style="{PAGE_SHELL_STYLE}">\n'
-        f"{_site_header()}"
+        f'{_site_header(date_text, "As-of Date")}'
         "<main>\n"
         f'<h1 style="{H1_STYLE}">Stuck Lists Generated</h1>\n'
-        f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(date_text)}</p>\n'
         f'<section class="results-band" style="{RESULTS_BAND_STYLE}">\n'
         f'<p style="margin: 0 0 12px;"><a class="button-primary" '
         f'href="{_escape(index_href)}" style="{BUTTON_PRIMARY_STYLE}">'
@@ -284,7 +248,7 @@ def _results_page(result: GenerationResult) -> str:
         "Summary, Exceptions, Data Notes, and links to each Hiring Manager "
         "Stuck List.</p>\n"
         '<h2 style="margin-top: 8px;">Run Summary</h2>\n'
-        f"{_render_summary_table(summary_rows, date_text)}\n"
+        f"{render_summary_table(summary_rows, f'Run Summary for As-of Date {date_text}')}\n"
         "</section>\n"
         "<h2>Generated Pages</h2>\n"
         f"{manager_list_html}\n"

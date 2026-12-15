@@ -64,15 +64,13 @@ def assert_accessible_shell(test, page_html):
     test.assertIn(LOCAL_ONLY_CUE.lower(), lowered)
 
 
-def assert_keyboard_table_scroller(test, page_html, label_fragment=None):
+def assert_keyboard_table_scroller(test, page_html):
     match = re.search(
         r'<div[^>]*role="region"[^>]*tabindex="0"[^>]*>|<div[^>]*tabindex="0"[^>]*role="region"[^>]*>',
         page_html,
         re.I,
     )
     test.assertIsNotNone(match, "expected a keyboard-focusable table scroller")
-    if label_fragment:
-        test.assertIn(label_fragment, page_html)
 
 
 class UiUxRedesignAcceptanceTests(unittest.TestCase):
@@ -96,6 +94,10 @@ class UiUxRedesignAcceptanceTests(unittest.TestCase):
                 self.assertIn('for="as_of"', home_html)
                 self.assertIn('id="as_of"', home_html)
                 self.assertIn(f"Effective As-of Date: {AS_OF}", home_html)
+                home_header = re.search(
+                    r"<header\b.*?</header>", home_html, re.S | re.I
+                ).group(0)
+                self.assertIn(f"Effective As-of Date: {AS_OF}", home_header)
                 self.assertIn("Generate", home_html)
                 self.assertIn('type="submit"', home_html)
                 self.assertIn("min-height: 44px", home_html.lower())
@@ -116,6 +118,10 @@ class UiUxRedesignAcceptanceTests(unittest.TestCase):
                 assert_accessible_shell(self, results_html)
                 self.assertIn("Run Summary", results_html)
                 self.assertIn(f"As-of Date: {AS_OF}", results_html)
+                results_header = re.search(
+                    r"<header\b.*?</header>", results_html, re.S | re.I
+                ).group(0)
+                self.assertIn(f"As-of Date: {AS_OF}", results_header)
                 self.assertIn("Open Office Manager Index", results_html)
                 self.assertIn(
                     f'href="/output/{AS_OF}/index.html"', results_html
@@ -169,6 +175,12 @@ class UiUxRedesignAcceptanceTests(unittest.TestCase):
                     index_html.index(">Exceptions</h2>"),
                     index_html.index("<h2>Data Notes</h2>"),
                 )
+                index_header = re.search(
+                    r"<header\b.*?</header>", index_html, re.S | re.I
+                ).group(0)
+                self.assertIn(f"As-of Date: {AS_OF}", index_header)
+                self.assertIn("min-height: 44px", index_html)
+                self.assertNotIn("@media print", index_html)
                 self.assertIn("<caption", index_html.lower())
                 self.assertIn('<th scope="col"', index_html)
                 self.assertIn('scope="row"', index_html)
@@ -194,6 +206,10 @@ class UiUxRedesignAcceptanceTests(unittest.TestCase):
                 assert_self_contained(self, manager_html)
                 self.assertIn("Stuck List: Pat Manager", manager_html)
                 self.assertIn(f"As-of Date: {AS_OF}", manager_html)
+                manager_header = re.search(
+                    r"<header\b.*?</header>", manager_html, re.S | re.I
+                ).group(0)
+                self.assertIn(f"As-of Date: {AS_OF}", manager_header)
                 self.assertIn("longest stuck first", manager_html.lower())
                 self.assertIn("<caption", manager_html.lower())
                 self.assertRegex(manager_html, r"<th scope=\"col\"[^>]*>Days Stuck</th>")
@@ -247,6 +263,16 @@ class UiUxRedesignAcceptanceTests(unittest.TestCase):
                 assert_accessible_shell(self, validation_html)
                 self.assertRegex(
                     validation_html, r'role="alert"'
+                )
+                self.assertIn('aria-labelledby="validation-error-title"',
+                              validation_html)
+                self.assertIn(
+                    'aria-describedby="as-of-help validation-error"',
+                    validation_html,
+                )
+                self.assertIn(
+                    'aria-describedby="export-help validation-error"',
+                    validation_html,
                 )
                 self.assertIn("missing required header", validation_html)
                 self.assertNotIn("Traceback", validation_html)

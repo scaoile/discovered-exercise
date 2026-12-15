@@ -7,9 +7,11 @@ Issue #21 redesigns the local web app views and generated Office Manager Index a
 The visual system lives in `stuck_report/ui.py` and is shared by the web app and generated pages so both stay self-contained with inline CSS and system-resident fonts only.
 
 - **Palette:** Ink `#17252F`, cool paper `#F4F7F6`, white paper surfaces `#FFFFFF`, deep teal actions `#0E5A6B`, signal amber `#F4B942` paired with Ink text, berry error accent `#9E2F3C`, pale teal surfaces `#E3EEEC`, ruled borders `#C7D6D3`.
-- **Typography:** headings use `Trebuchet MS`, `Avenir Next`, `Segoe UI`, sans-serif; body and UI use `Segoe UI`, `Avenir Next`, `Helvetica Neue`, Arial, sans-serif. Scale: 32px page title, 24px section title, 20px fieldset/group title, 16px body, 14px table/help text. Body line height is 1.5 and prose is capped at 70ch. Days and counts use tabular numerals.
-- **Layout:** left-aligned dispatch-ledger structure with a pale-teal utility strip carrying the product name, a local-only privacy cue, and the As-of Date. Form fields sit in two ruled fieldsets with one deep-teal Generate button. Results lead with one deep-teal "Open Office Manager Index" action and a compact Run Summary band. The Index uses ruled ledger sections with a berry-ruled Exceptions group and a separate teal-accented Data Notes block. Manager pages read like a work-order sheet: compact title block, clear longest-stuck-first caption, and the table as the hero.
+- **Typography:** headings use `Trebuchet MS`, `Avenir Next`, `Segoe UI`, sans-serif; body and UI use `Segoe UI`, `Avenir Next`, `Helvetica Neue`, Arial, sans-serif. Scale: 32px page title, 24px section title, 20px fieldset/group title, 16px body, 14px table/help text (24px/20px on narrow screens). Body line height is 1.5 and prose is capped at 70ch. Days and counts use tabular numerals.
+- **Spacing:** layout spacing uses a 4/8/12/16/24/32 rhythm; 44px minimum targets cover form controls, buttons, and Index manager links.
+- **Layout:** left-aligned dispatch-ledger structure with a pale-teal utility strip carrying the product name, a local-only privacy cue, and the effective As-of Date. Form fields sit in two ruled fieldsets with one deep-teal Generate button. Results lead with one deep-teal "Open Office Manager Index" action and a compact Run Summary band. The Index uses ruled ledger sections with a berry-ruled Exceptions group and a separate teal-accented Data Notes block. Manager pages read like a work-order sheet: compact title block, clear longest-stuck-first caption, and the table as the hero.
 - **Amber use:** reserved for keyboard focus rings and the Days Stuck urgency column (header key strip and pale-amber day cells). Every status also has text, icons are not required, and color is never the only signal.
+- **Scope discipline:** web-only form/button CSS is embedded only in web pages; generated report pages carry shared report CSS plus print styles only on Hiring Manager pages.
 - **Review pass against generic defaults:** no cream-and-terracotta palette, near-black acid accent, floating SaaS card kit, uniform soft shadows, gradient washes, tracked all-caps eyebrows, monospace data labels, or numbered markers. During the screenshot review the duplicate local-only footer paragraph on the Home view was removed; the utility strip already carries the privacy cue and the form help copy explains the local output folder.
 
 ## Manual browser review
@@ -27,19 +29,25 @@ Screenshots were captured from the real local web server and generated pages in 
 ### Responsive and keyboard checks
 
 - At 390px the Home, Results, Validation, and Index views fit the viewport without horizontal page scroll; the utility strip stacks and the Generate button spans the form width.
-- The Hiring Manager table is wrapped in a keyboard-focusable scroller. Measured at 390px: viewport `scrollWidth` 390, scroller client width 356, scroller scroll width 920, `tabindex="0"`, `role="region"`, and `aria-label="Stuck Applications for Pat Manager"`.
+- The Hiring Manager table is wrapped in a keyboard-focusable scroller. Measured at 390px: viewport `scrollWidth` 390, scroller client width 356, scroller scroll width 920, `tabindex="0"`, `role="region"`, and `aria-label="Stuck Applications for Pat Manager"`. Wide Index data tables use the same focusable scroller; the compact summary table is not an extra tab stop.
 - Real keyboard Tab navigation on the Home view moves through the file input, As-of Date override field, and Generate button. Each focused control shows a 3px amber outline with a 2px Ink box-shadow (computed `outline-style: solid`, `outline-color: rgb(244, 185, 66)`, `box-shadow: rgb(23, 37, 47) 0px 0px 0px 2px`).
-- All views expose `<header>` and `<main>` landmarks; forms use `<fieldset>`, `<legend>`, real `<label for>` associations, and helper text wired with `aria-describedby`; validation errors use `role="alert"`; tables use `<caption>`, `<th scope="col">`, and `<th scope="row">`.
+- All views expose `<header>` and `<main>` landmarks; forms use `<fieldset>`, `<legend>`, real `<label for>` associations, and helper text wired with `aria-describedby`; validation errors use `role="alert"`, `aria-labelledby`, and error `aria-describedby` links on the inputs and form; tables use `<caption>`, `<th scope="col">`, and `<th scope="row">`.
 
 ### Print-preview check
 
-The Manager page print preview was rendered with print media emulation and `Page.printToPDF` (PDF produced successfully, 126 KB in the review run). The print stylesheet hides the privacy strip and copy hint, removes screen shell padding, repeats table headers via `thead { display: table-header-group; }`, prevents rows splitting with `break-inside: avoid; page-break-inside: avoid;`, and fits the table to the page.
+The Manager page print preview was rendered with print media emulation and `Page.printToPDF` (PDF produced successfully, 112 KB in the review run). Only Manager pages ship the print stylesheet; it hides the privacy cue and copy hint, removes screen shell padding, repeats table headers via `thead { display: table-header-group; }`, prevents rows splitting with `break-inside: avoid; page-break-inside: avoid;`, and fits the table to the page.
 
 ![Manager print preview](ui-ux-screenshots/manager-print-preview.png)
 
 ### Gmail / Outlook copy-paste check
 
-The rendered Pat Manager table was selected and copied through the browser clipboard. The clipboard exposed both `text/plain` and `text/html` flavors; the HTML flavor was 37,230 characters and contained the `<table>` with inline borders, inline cell backgrounds, and header `scope` attributes. The table uses simple rows and cells with no merged cells, images, scripts, external stylesheets, or external links, and every cell carries its own border/padding/background style so the table remains readable when the internal `<style>` block is discarded by Gmail or Outlook. This is the compatibility basis for pasting the table into a Gmail or Outlook compose window; no live mail account was used in the local review.
+The rendered Pat Manager table was selected and copied through the browser clipboard. The clipboard exposed both `text/plain` and `text/html` flavors; the HTML flavor was 37,069 characters and contained the `<table>` with inline borders, inline cell backgrounds, and header `scope` attributes. The table uses simple rows and cells with no merged cells, images, scripts, external stylesheets, or external links, and every cell carries its own border/padding/background style so the table remains readable when mail clients discard class attributes and the internal `<style>` block.
+
+To simulate a mail-client paste, the clipboard HTML was stripped of class attributes and rendered in a blank document with no `<style>` block. The inline styles alone keep the table borders, header band, alternating rows, amber Days Stuck column, and blank score cells readable:
+
+![Manager table pasted with inline styles only](ui-ux-screenshots/manager-pasted-inline-only.png)
+
+No live Gmail or Outlook account was available in this local environment; the check above verifies the clipboard payload and inline-style fallback that those clients consume.
 
 ## Acceptance test
 
@@ -114,13 +122,13 @@ test_blocking_validation_failures_return_400_without_traceback_or_output_changes
 test_invalid_config_shows_plain_error_on_home_and_generate_without_output (test_web.WebValidationTests.test_invalid_config_shows_plain_error_on_home_and_generate_without_output) ... ok
 
 ----------------------------------------------------------------------
-Ran 51 tests in 22.954s
+Ran 51 tests in 20.901s
 
 OK
 
-[large-export] 50000 rows completed with exit 0 in 1.03s
+[large-export] 50000 rows completed with exit 0 in 1.06s
 
-[web-large-export] 50000 rows uploaded and processed in 1.00s
+[web-large-export] 50000 rows uploaded and processed in 0.90s
 
-[web-large-export] 10000 rows uploaded and processed in 0.22s
+[web-large-export] 10000 rows uploaded and processed in 0.20s
 ```

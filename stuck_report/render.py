@@ -6,8 +6,8 @@ from typing import Dict, List, Optional
 
 from .policy import ApplicationException, EvaluationOutcome, StuckApplication
 from .ui import (
+    BERRY,
     BODY_STYLE,
-    BRAND_STYLE,
     CAPTION_STYLE,
     CELL_STYLE,
     COPY_HINT_STYLE,
@@ -20,16 +20,15 @@ from .ui import (
     MUTED_PARAGRAPH_STYLE,
     PAGE_SHELL_STYLE,
     PARAGRAPH_STYLE,
-    PRIVACY_STYLE,
     ROW_ALT,
-    SUMMARY_LABEL_STYLE,
-    SUMMARY_TABLE_STYLE,
-    SUMMARY_VALUE_STYLE,
     TABLE_SCROLL_STYLE,
     TABLE_STYLE,
-    UTILITY_ROW_STYLE,
     WHITE,
+    BERRY_PALE,
+    TEAL,
     embedded_css,
+    render_summary_table,
+    utility_row_html,
 )
 
 
@@ -46,6 +45,17 @@ COLUMNS = [
     "Suggested Next Action",
     "Assessment Score",
 ]
+
+_TABLE_TONES = {
+    "exception": (
+        f" border-left: 4px solid {BERRY};",
+        f"{HEADER_CELL_STYLE} background-color: {BERRY_PALE};",
+    ),
+    "note": (
+        f" border-left: 4px solid {TEAL};",
+        HEADER_CELL_STYLE,
+    ),
+}
 
 
 def _escape(value) -> str:
@@ -95,11 +105,18 @@ def _render_items_or_none(items_html: str) -> str:
     return f"<ul>{items_html}</ul>" if items_html else "<p>None</p>"
 
 
-def _render_scroller(region_label: str, inner_html: str) -> str:
+def _render_scroller(
+    region_label: str, inner_html: str, focusable: bool = True
+) -> str:
+    if focusable:
+        attributes = (
+            f'class="table-scroll" role="region" '
+            f'aria-label="{_escape(region_label)}" tabindex="0" '
+        )
+    else:
+        attributes = 'class="table-scroll" '
     return (
-        f'<div class="table-scroll" role="region" '
-        f'aria-label="{_escape(region_label)}" tabindex="0" '
-        f'style="{TABLE_SCROLL_STYLE}">\n'
+        f"<div {attributes}style=\"{TABLE_SCROLL_STYLE}\">\n"
         f"{inner_html}\n"
         "</div>"
     )
@@ -110,25 +127,31 @@ def _render_table(
     rows: List[List[object]],
     caption: Optional[str] = None,
     tone: Optional[str] = None,
+    table_class: str = "data-table",
+    column_header_styles: Optional[Dict[int, str]] = None,
+    column_cell_styles: Optional[Dict[int, str]] = None,
+    region_label: Optional[str] = None,
 ) -> str:
     table_style = TABLE_STYLE
     header_style = HEADER_CELL_STYLE
-    if tone == "exception":
-        table_style += " border-left: 4px solid #9E2F3C;"
-        header_style = HEADER_CELL_STYLE + " background-color: #F8E8EA;"
-    elif tone == "note":
-        table_style += " border-left: 4px solid #0E5A6B;"
+    if tone is not None:
+        tone_style, tone_header_style = _TABLE_TONES[tone]
+        table_style += tone_style
+        header_style = tone_header_style
     header_cells = "".join(
-        f'<th scope="col" style="{header_style}">{_escape(column)}</th>'
-        for column in headers
+        f'<th scope="col" '
+        f'style="{(column_header_styles or {}).get(index, header_style)}">'
+        f"{_escape(column)}</th>"
+        for index, column in enumerate(headers)
     )
     body_rows = []
     for row_index, row in enumerate(rows):
         row_background = ROW_ALT if row_index % 2 else WHITE
+        cell_style = f"{CELL_STYLE} background-color: {row_background};"
         cells = "".join(
-            f'<td style="{CELL_STYLE} background-color: {row_background};">'
+            f'<td style="{(column_cell_styles or {}).get(index, cell_style)}">'
             f"{_escape(cell)}</td>"
-            for cell in row
+            for index, cell in enumerate(row)
         )
         body_rows.append(f"<tr>{cells}</tr>")
     caption_html = (
@@ -136,34 +159,17 @@ def _render_table(
         if caption
         else ""
     )
+    class_attribute = f' class="{table_class}"' if table_class else ""
     inner = (
-        f'<table style="{table_style}">\n'
+        f'<table{class_attribute} style="{table_style}">\n'
         f"{caption_html}"
         f"<thead><tr>{header_cells}</tr></thead>\n"
         f"<tbody>{''.join(body_rows)}</tbody>\n"
         "</table>"
     )
-    return _render_scroller(caption or "Data table", inner)
-
-
-def _render_summary_table(
-    summary_rows: List[tuple], as_of: dt.date
-) -> str:
-    rows_html = "".join(
-        "<tr>"
-        f'<th scope="row" style="{SUMMARY_LABEL_STYLE}">{_escape(label)}</th>'
-        f'<td style="{SUMMARY_VALUE_STYLE}">{_escape(value)}</td>'
-        "</tr>"
-        for label, value in summary_rows
+    return _render_scroller(
+        region_label or caption or "Data table", inner, focusable=True
     )
-    inner = (
-        f'<table style="{SUMMARY_TABLE_STYLE}">\n'
-        f'<caption style="{CAPTION_STYLE}">'
-        f"Run Summary for As-of Date {_escape(as_of.isoformat())}</caption>\n"
-        f"<tbody>{rows_html}</tbody>\n"
-        "</table>"
-    )
-    return _render_scroller("Run Summary", inner)
 
 
 def _render_exception_table(
@@ -203,54 +209,40 @@ def _render_exception_table(
 def render_hiring_manager_page(
     hiring_manager: str, applications: List[StuckApplication], as_of: dt.date
 ) -> str:
-    header_cells = "".join(
-        f'<th scope="col" '
-        f'style="{DAYS_HEADER_STYLE if column == "Days Stuck" else HEADER_CELL_STYLE}">'
-        f"{_escape(column)}</th>"
-        for column in COLUMNS
-    )
-
     rows = []
-    for row_index, application in enumerate(applications):
+    for application in applications:
         days = "unknown" if application.days_stuck is None else str(application.days_stuck)
-        score = application.assessment_score.strip()
-        row_background = ROW_ALT if row_index % 2 else WHITE
-        cell_style = f"{CELL_STYLE} background-color: {row_background};"
-        cells = [
-            f'<td style="{cell_style}">{_escape(application.candidate_name)}</td>',
-            f'<td style="{cell_style}">{_escape(application.email)}</td>',
-            f'<td style="{cell_style}">{_escape(application.job_title)}</td>',
-            f'<td style="{cell_style}">{_escape(application.status)}</td>',
-            f'<td style="{cell_style}">{_escape(application.stuck_reason)}</td>',
-            f'<td style="{DAYS_CELL_STYLE}">{_escape(days)}</td>',
-            f'<td style="{cell_style}">{_escape(application.suggested_next_action)}</td>',
-            f'<td style="{cell_style}">{_escape(score)}</td>',
-        ]
-        rows.append("<tr>" + "".join(cells) + "</tr>")
+        rows.append(
+            [
+                application.candidate_name,
+                application.email,
+                application.job_title,
+                application.status,
+                application.stuck_reason,
+                days,
+                application.suggested_next_action,
+                application.assessment_score.strip(),
+            ]
+        )
 
-    table_html = (
-        f'<table class="work-order" style="{TABLE_STYLE}">\n'
-        f'<caption style="{CAPTION_STYLE}">Stuck Applications for '
-        f"{_escape(hiring_manager)}, ordered longest stuck first; "
-        "applications with unknown days appear last.</caption>\n"
-        f"<thead><tr>{header_cells}</tr></thead>\n"
-        f"<tbody>{''.join(rows)}</tbody>\n"
-        "</table>"
-    )
-    table_region = _render_scroller(
-        f"Stuck Applications for {hiring_manager}", table_html
+    table_region = _render_table(
+        COLUMNS,
+        rows,
+        caption=(
+            f"Stuck Applications for {hiring_manager}, ordered longest stuck "
+            "first; applications with unknown days appear last."
+        ),
+        table_class="work-order",
+        column_header_styles={5: DAYS_HEADER_STYLE},
+        column_cell_styles={5: DAYS_CELL_STYLE},
+        region_label=f"Stuck Applications for {hiring_manager}",
     )
 
     body_html = (
         f'<div class="page-shell" style="{PAGE_SHELL_STYLE}">\n'
         f'<header class="site-header" style="{HEADER_STRIP_STYLE}">\n'
-        f'<div class="utility-row" style="{UTILITY_ROW_STYLE}">\n'
-        f'<span style="{BRAND_STYLE}">Stuck Lists</span>\n'
-        f'<span class="no-print" style="{PRIVACY_STYLE}">'
-        "Local only — candidate data stays on this computer</span>\n"
-        "</div>\n"
+        f'{utility_row_html(as_of.isoformat(), "As-of Date", privacy_class="no-print")}\n'
         f'<h1 style="{H1_STYLE}">Stuck List: {_escape(hiring_manager)}</h1>\n'
-        f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(as_of.isoformat())}</p>\n'
         f'<p class="no-print" style="{COPY_HINT_STYLE}">'
         "Longest stuck first; applications with unknown days appear last. "
         "Select the table and copy it into Gmail or Outlook — the inline "
@@ -309,7 +301,10 @@ def render_index(
         ("Ignored extra columns", ignored_extra_columns),
         ("Foreign files", foreign_files_text),
     ]
-    summary_html = _render_summary_table(summary_rows, outcome.as_of)
+    summary_html = render_summary_table(
+        summary_rows,
+        f"Run Summary for As-of Date {outcome.as_of.isoformat()}",
+    )
 
     links_html = "".join(
         "<li>"
@@ -430,14 +425,8 @@ def render_index(
     body_html = (
         f'<div class="page-shell" style="{PAGE_SHELL_STYLE}">\n'
         f'<header class="site-header" style="{HEADER_STRIP_STYLE}">\n'
-        f'<div class="utility-row" style="{UTILITY_ROW_STYLE}">\n'
-        f'<span style="{BRAND_STYLE}">Stuck Lists</span>\n'
-        f'<span style="{PRIVACY_STYLE}">'
-        "Local only — candidate data stays on this computer</span>\n"
-        "</div>\n"
+        f'{utility_row_html(outcome.as_of.isoformat(), "As-of Date")}\n'
         f'<h1 style="{H1_STYLE}">Office Manager Index</h1>\n'
-        f'<p style="{PARAGRAPH_STYLE}">As-of Date: '
-        f"{_escape(outcome.as_of.isoformat())}</p>\n"
         "</header>\n"
         "<main>\n"
         "<h2>Run Summary</h2>\n"
@@ -472,4 +461,4 @@ def render_index(
         "</main>\n"
         "</div>"
     )
-    return _page("Office Manager Index", body_html)
+    return _page("Office Manager Index", body_html, include_print=False)
