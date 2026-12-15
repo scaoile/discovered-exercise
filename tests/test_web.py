@@ -1,3 +1,4 @@
+import csv
 import datetime as dt
 import io
 import json
@@ -9,13 +10,14 @@ import tempfile
 import threading
 import time
 import unittest
-from contextlib import contextmanager, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from http.client import HTTPConnection
 from pathlib import Path
 from unittest import mock
 from urllib.parse import urlsplit
 
 from stuck_report import web
+from tests import test_large_export as large_export_fixture
 from tests.cli_runner import REPO_ROOT, run_cli
 
 
@@ -541,6 +543,274 @@ class WebExportVariantTests(unittest.TestCase):
                     path.name for path in (out_dir / "2026-11-30").iterdir()
                 ),
                 ["alpha-manager.html", "beta-manager.html", "index.html"],
+            )
+
+
+class WebBoundaryHardeningAcceptanceTests(unittest.TestCase):
+    def test_web_server_loopback_static_containment_privacy_and_large_upload(self):
+        rows = large_export_fixture._build_large_export_rows()
+        buffer = io.StringIO()
+        writer = csv.writer(buffer, lineterminator="\n")
+        writer.writerow(large_export_fixture.HEADER)
+        writer.writerows(rows)
+        export_bytes = buffer.getvalue().encode("utf-8")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            config_path = tmp_path / "config.json"
+            write_config(config_path, as_of_date=large_export_fixture.AS_OF)
+            out_dir = tmp_path / "out"
+
+            with mock.patch(
+                "stuck_report.web.webbrowser.open",
+                side_effect=KeyboardInterrupt,
+            ) as open_mock:
+                with redirect_stdout(io.StringIO()):
+                    returncode = web.main(
+                        [
+                            "--config",
+                            str(config_path),
+                            "--out",
+                            str(out_dir),
+                            "--port",
+                            "0",
+                        ]
+                    )
+            self.assertEqual(returncode, 0)
+            open_mock.assert_called_once()
+            opened_url = urlsplit(open_mock.call_args[0][0])
+            self.assertEqual(opened_url.scheme, "http")
+            self.assertEqual(opened_url.hostname, "127.0.0.1")
+            self.assertIsNotNone(opened_url.port)
+            self.assertGreater(opened_url.port, 0)
+            self.assertEqual(opened_url.path, "/")
+            self.assertFalse(out_dir.exists())
+
+            request_body, content_type = build_multipart(
+                file_bytes=export_bytes, filename="large-export.csv"
+            )
+            captured_stdout = io.StringIO()
+            captured_stderr = io.StringIO()
+            start = time.perf_counter()
+            with running_web_server(config_path, out_dir) as (host, port):
+                self.assertEqual(host, "127.0.0.1")
+                with redirect_stdout(captured_stdout), redirect_stderr(
+                    captured_stderr
+                ):
+                    status, headers, results_html = http_request(
+                        host,
+                        port,
+                        "POST",
+                        "/generate",
+                        body=request_body,
+                        headers={"Content-Type": content_type},
+                    )
+                elapsed = time.perf_counter() - start
+                print(
+                    f"\n[web-large-export] {len(rows)} rows uploaded and "
+                    f"processed in {elapsed:.2f}s"
+                )
+                self.assertEqual(status, 200, results_html)
+                self.assertIn("text/html", headers["content-type"])
+                logged_output = (
+                    captured_stdout.getvalue() + captured_stderr.getvalue()
+                )
+                self.assertNotIn("Stuck Candidate", logged_output)
+                self.assertNotIn("@example.com", logged_output)
+                self.assertNotIn("large-export.csv", logged_output)
+
+                expected_counts = {
+                    "Rows read": large_export_fixture.EXPECTED_ROWS_READ,
+                    "Exact Duplicates dropped": (
+                        large_export_fixture.EXPECTED_EXACT_DUPLICATES
+                    ),
+                    "Conflicts": large_export_fixture.EXPECTED_CONFLICTS,
+                    "Missing Hiring Manager Exceptions": (
+                        large_export_fixture.EXPECTED_MISSING_HIRING_MANAGERS
+                    ),
+                    "Missing Status Date Exceptions": (
+                        large_export_fixture.EXPECTED_MISSING_STATUS_DATES
+                    ),
+                    "Invalid or Ambiguous Status Date Exceptions": (
+                        large_export_fixture.EXPECTED_INVALID_STATUS_DATES
+                    ),
+                    "Unknown Status Exceptions": (
+                        large_export_fixture.EXPECTED_UNKNOWN_STATUSES
+                    ),
+                    "Malformed Row Exceptions": 0,
+                    "Stuck Applications": (
+                        large_export_fixture.EXPECTED_STUCK_APPLICATIONS
+                    ),
+                    "Hiring Managers with Stuck Applications": (
+                        large_export_fixture.EXPECTED_HIRING_MANAGER_PAGES
+                    ),
+                    "Hiring Manager pages generated": (
+                        large_export_fixture.EXPECTED_HIRING_MANAGER_PAGES
+                    ),
+                    "Zero-stuck Hiring Managers": (
+                        large_export_fixture.EXPECTED_ZERO_STUCK_HIRING_MANAGERS
+                    ),
+                    "Data Notes": large_export_fixture.EXPECTED_DATA_NOTES,
+                }
+                for label, count in expected_counts.items():
+                    self.assertRegex(
+                        results_html,
+                        rf">{re.escape(label)}</th><td[^>]*>{count}</td>",
+                    )
+                self.assertNotIn("Stuck Candidate", results_html)
+                self.assertNotIn("@example.com", results_html)
+
+                output_hrefs = sorted(
+                    set(re.findall(r'href="([^"]+)"', results_html))
+                )
+                expected_hrefs = sorted(
+                    [
+                        f"/output/{large_export_fixture.AS_OF}/index.html",
+                        *[
+                            f"/output/{large_export_fixture.AS_OF}/"
+                            f"{manager.lower().replace(' ', '-')}.html"
+                            for manager in large_export_fixture.STUCK_HIRING_MANAGERS
+                        ],
+                    ]
+                    + ["/"]
+                )
+                self.assertEqual(output_hrefs, expected_hrefs)
+                for href in output_hrefs:
+                    self.assertNotIn("Stuck Candidate", href)
+                    self.assertNotIn("@", href)
+                    self.assertNotIn("large-export.csv", href)
+
+                date_dir = out_dir / large_export_fixture.AS_OF
+                expected_filenames = ["index.html"] + [
+                    f"manager-{index:02d}.html" for index in range(1, 11)
+                ]
+                self.assertEqual(
+                    sorted(path.name for path in date_dir.iterdir()),
+                    sorted(expected_filenames),
+                )
+
+                home_status, _, home_html = http_request(host, port, "GET", "/")
+                self.assertEqual(home_status, 200)
+                pages_to_check = [("home", home_html), ("results", results_html)]
+                for href in sorted(set(output_hrefs)):
+                    if not href.startswith("/output/"):
+                        continue
+                    page_status, _, page_html = http_request(
+                        host, port, "GET", href
+                    )
+                    self.assertEqual(page_status, 200, href)
+                    self.assertTrue(
+                        page_html.startswith("<!DOCTYPE html>"), href
+                    )
+                    self.assertIn(
+                        '<meta name="generator" content="stuck-report">',
+                        page_html,
+                        href,
+                    )
+                    filename = href.rsplit("/", 1)[-1]
+                    self.assertEqual(
+                        page_html,
+                        (date_dir / filename).read_text(encoding="utf-8"),
+                        href,
+                    )
+                    pages_to_check.append((href, page_html))
+
+                index_status, _, index_html = http_request(
+                    host,
+                    port,
+                    "GET",
+                    f"/output/{large_export_fixture.AS_OF}/index.html",
+                )
+                self.assertEqual(index_status, 200)
+                for label, count in expected_counts.items():
+                    self.assertRegex(
+                        index_html,
+                        rf">{re.escape(label)}</th><td[^>]*>{count}</td>",
+                    )
+
+                for page_name, page_html in pages_to_check:
+                    lowered = page_html.lower()
+                    with self.subTest(page=page_name):
+                        self.assertNotIn("<script", lowered)
+                        self.assertNotIn("<link", lowered)
+                        self.assertNotIn("http://", lowered)
+                        self.assertNotIn("https://", lowered)
+                        self.assertNotIn(" src=", lowered)
+                        self.assertNotIn("javascript:", lowered)
+
+                foreign_html = (
+                    "<!DOCTYPE html><html><head></head>"
+                    "<body>foreign-content</body></html>"
+                )
+                (date_dir / "foreign.html").write_text(
+                    foreign_html, encoding="utf-8"
+                )
+                (date_dir / "notes.txt").write_text(
+                    "notes-content", encoding="utf-8"
+                )
+                sub_dir = date_dir / "sub"
+                sub_dir.mkdir()
+                (sub_dir / "index.html").write_text(
+                    "<!DOCTYPE html><html><head>"
+                    '<meta name="generator" content="stuck-report">'
+                    "</head><body>sub-content</body></html>",
+                    encoding="utf-8",
+                )
+                (tmp_path / "secret.html").write_text(
+                    "<!DOCTYPE html><html><head>"
+                    '<meta name="generator" content="stuck-report">'
+                    "</head><body>secret-content</body></html>",
+                    encoding="utf-8",
+                )
+                for blocked_path in [
+                    "/output/2026-11-30/missing.html",
+                    "/output/2026-11-30/foreign.html",
+                    "/output/2026-11-30/notes.txt",
+                    "/output/2026-11-30/sub/index.html",
+                    "/output/2026-11-30/",
+                    "/output/2026-11-30",
+                    "/output/",
+                    "/output",
+                    "/output/2026-13-40/index.html",
+                    "/output/2026-11-30/../secret.html",
+                    "/output/2026-11-30/%2e%2e/secret.html",
+                    "/output/2026-11-30/..%2fsecret.html",
+                    "/output/2026-11-30/..%5csecret.html",
+                    "/output/../../secret.html",
+                    "/output/%2e%2e/secret.html",
+                    "/secret.html",
+                    "/etc/passwd",
+                ]:
+                    with self.subTest(blocked=blocked_path):
+                        blocked_status, _, blocked_html = http_request(
+                            host, port, "GET", blocked_path
+                        )
+                        self.assertEqual(
+                            blocked_status, 404, blocked_path
+                        )
+                        self.assertNotIn("secret-content", blocked_html)
+                        self.assertNotIn("foreign-content", blocked_html)
+                        self.assertNotIn("notes-content", blocked_html)
+                        self.assertNotIn("sub-content", blocked_html)
+                        self.assertNotIn("Directory listing", blocked_html)
+                        self.assertNotIn("Traceback", blocked_html)
+
+            all_uploaded_paths = [
+                path.relative_to(tmp_path)
+                for path in tmp_path.rglob("*")
+                if path.is_file()
+            ]
+            self.assertFalse(
+                any(str(path).endswith(".csv") for path in all_uploaded_paths),
+                all_uploaded_paths,
+            )
+            self.assertFalse(
+                any("large-export" in str(path) for path in all_uploaded_paths),
+                all_uploaded_paths,
+            )
+            self.assertEqual(
+                sorted(path.name for path in out_dir.iterdir()),
+                [large_export_fixture.AS_OF],
             )
 
 
