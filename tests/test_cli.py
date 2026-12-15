@@ -228,7 +228,7 @@ class CliAcceptanceTests(unittest.TestCase):
             self.assertIn(">unknown<", pat_html)
             self.assertNotIn("Stale No Date", pat_html)
             self.assertNotIn("Nora No Manager", pat_html)
-            self.assertNotIn("Unknown Stage", pat_html)
+            self.assertNotIn("Unknown Status", pat_html)
             self.assertNotIn("broken-row@example.com", pat_html)
             self.assertIn("Malformed", messy_index)
             self.assertIn("Line 26", messy_index)
@@ -240,7 +240,7 @@ class CliAcceptanceTests(unittest.TestCase):
             self.assertIn("Exceptions: Unknown Status", messy_index)
             self.assertIn("Nora No Manager", messy_index)
             self.assertIn("Stale No Date", messy_index)
-            self.assertIn("Unknown Stage", messy_index)
+            self.assertIn(">Unknown Status<", messy_index)
 
             for label, malformed_line in [
                 (

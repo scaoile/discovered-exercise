@@ -40,7 +40,7 @@ class HiringManagerList:
 
 
 @dataclass(frozen=True)
-class RowException:
+class ApplicationException:
     line_number: int
     candidate_name: str
     email: str
@@ -75,10 +75,10 @@ class EvaluationOutcome:
     conflicts: List[ApplicationConflict] = field(default_factory=list)
     data_notes: List[DataNote] = field(default_factory=list)
     malformed_rows: List[MalformedRow] = field(default_factory=list)
-    missing_hiring_managers: List[RowException] = field(default_factory=list)
-    missing_status_dates: List[RowException] = field(default_factory=list)
-    invalid_status_dates: List[RowException] = field(default_factory=list)
-    unknown_statuses: List[RowException] = field(default_factory=list)
+    missing_hiring_managers: List[ApplicationException] = field(default_factory=list)
+    missing_status_dates: List[ApplicationException] = field(default_factory=list)
+    invalid_status_dates: List[ApplicationException] = field(default_factory=list)
+    unknown_statuses: List[ApplicationException] = field(default_factory=list)
 
 
 def _sort_key(application: StuckApplication):
@@ -121,8 +121,8 @@ def _stale_reason(days_stuck: int, stale_days: int) -> str:
     return f"Stale for {days_stuck} days in status (threshold: {stale_days} days)"
 
 
-def _row_exception(row: ExportRow, reason: str) -> RowException:
-    return RowException(
+def _application_exception(row: ExportRow, reason: str) -> ApplicationException:
+    return ApplicationException(
         line_number=row.line_number,
         candidate_name=row.candidate_name,
         email=row.email,
@@ -134,7 +134,7 @@ def _row_exception(row: ExportRow, reason: str) -> RowException:
     )
 
 
-def _missing_date_reason(rule) -> str:
+def _missing_status_date_reason(rule) -> str:
     if rule is None:
         return (
             "Status Date is missing; the Application cannot be evaluated for "
@@ -150,7 +150,10 @@ def _missing_date_reason(rule) -> str:
             "Status Date is missing; cannot determine whether the stale threshold "
             "was exceeded, so the Application is only reported in Exceptions"
         )
-    return "Status Date is missing; the Status is never stuck, but the missing date is reported for review"
+    return (
+        "Status Date is missing; the Status is never stuck, but the missing "
+        "Status Date is reported for review"
+    )
 
 
 def _normalize_identity(value: str) -> str:
@@ -203,23 +206,29 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
 
     stuck: List[StuckApplication] = []
     data_notes: List[DataNote] = []
-    missing_hiring_managers: List[RowException] = []
-    missing_status_dates: List[RowException] = []
-    invalid_status_dates: List[RowException] = []
-    unknown_statuses: List[RowException] = []
+    missing_hiring_managers: List[ApplicationException] = []
+    missing_status_dates: List[ApplicationException] = []
+    invalid_status_dates: List[ApplicationException] = []
+    unknown_statuses: List[ApplicationException] = []
     all_hiring_managers: Dict[str, str] = {}
+    for row in single_application_rows:
+        hiring_manager_key = row.hiring_manager.strip()
+        if hiring_manager_key:
+            all_hiring_managers.setdefault(hiring_manager_key, hiring_manager_key)
     stuck_hiring_managers = set()
 
     for row in single_application_rows:
         hiring_manager_key = row.hiring_manager.strip()
         status_key = row.status.strip()
         rule = config.statuses.get(status_key)
-        has_missing_date = not row.status_date_raw.strip()
-        has_invalid_date = row.status_date is None and row.status_date_error is not None
+        has_missing_status_date = not row.status_date_raw.strip()
+        has_invalid_status_date = (
+            row.status_date is None and row.status_date_error is not None
+        )
 
         if not hiring_manager_key:
             missing_hiring_managers.append(
-                _row_exception(
+                _application_exception(
                     row,
                     "Hiring Manager is blank; the Application cannot be assigned "
                     "and is not inferred from Job Title",
@@ -228,7 +237,7 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
 
         if rule is None:
             unknown_statuses.append(
-                _row_exception(
+                _application_exception(
                     row,
                     f"Unknown Status {status_key!r} is not configured; the "
                     "Application is not guessed into a stuck category",
@@ -239,13 +248,13 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
             if note is not None:
                 data_notes.append(note)
 
-        if has_missing_date:
+        if has_missing_status_date:
             missing_status_dates.append(
-                _row_exception(row, _missing_date_reason(rule))
+                _application_exception(row, _missing_status_date_reason(rule))
             )
-        elif has_invalid_date:
+        elif has_invalid_status_date:
             invalid_status_dates.append(
-                _row_exception(
+                _application_exception(
                     row,
                     f"Invalid or ambiguous Status Date {row.status_date_raw!r}: "
                     f"{row.status_date_error}",
@@ -256,7 +265,6 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
             continue
 
         if rule.stuck == "never":
-            all_hiring_managers.setdefault(hiring_manager_key, hiring_manager_key)
             continue
 
         days_stuck: Optional[int] = None
@@ -276,7 +284,6 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
             if is_stuck:
                 reasons.append(_stale_reason(days_stuck, config.stale_days))
 
-        all_hiring_managers.setdefault(hiring_manager_key, hiring_manager_key)
         if not is_stuck:
             continue
 

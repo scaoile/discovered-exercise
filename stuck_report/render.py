@@ -4,7 +4,7 @@ import re
 import unicodedata
 from typing import Dict, List
 
-from .policy import EvaluationOutcome, RowException, StuckApplication
+from .policy import ApplicationException, EvaluationOutcome, StuckApplication
 
 
 GENERATOR_MARKER = "stuck-report"
@@ -92,7 +92,7 @@ def _render_table(headers: List[str], rows: List[List[object]]) -> str:
     )
 
 
-def _render_exception_rows(exceptions: List[RowException]) -> str:
+def _render_exception_table(exceptions: List[ApplicationException]) -> str:
     if not exceptions:
         return "<p>None</p>"
     return _render_table(
@@ -322,13 +322,13 @@ def render_index(
         "<h2>Conflicts</h2>\n"
         f"{conflicts_html}\n"
         "<h2>Exceptions: Missing Hiring Manager</h2>\n"
-        f"{_render_exception_rows(outcome.missing_hiring_managers)}\n"
+        f"{_render_exception_table(outcome.missing_hiring_managers)}\n"
         "<h2>Exceptions: Missing Status Date</h2>\n"
-        f"{_render_exception_rows(outcome.missing_status_dates)}\n"
+        f"{_render_exception_table(outcome.missing_status_dates)}\n"
         "<h2>Exceptions: Invalid or Ambiguous Status Date</h2>\n"
-        f"{_render_exception_rows(outcome.invalid_status_dates)}\n"
+        f"{_render_exception_table(outcome.invalid_status_dates)}\n"
         "<h2>Exceptions: Unknown Status</h2>\n"
-        f"{_render_exception_rows(outcome.unknown_statuses)}\n"
+        f"{_render_exception_table(outcome.unknown_statuses)}\n"
         "<h2>Exceptions: Malformed Row</h2>\n"
         f"{malformed_html}\n"
         "<h2>Data Notes</h2>\n"
