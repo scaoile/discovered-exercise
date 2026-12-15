@@ -97,11 +97,18 @@ class SubmissionPackageTests(unittest.TestCase):
         log_dir = REPO_ROOT / "submission" / "session-logs"
         logs = sorted(log_dir.glob("*.json"))
         self.assertTrue(logs, "raw session logs should be present")
+        excluded_titles = {
+            "Practical exercise docs and sample CSV",
+            "Pull latest changes",
+            "Install frontend-design skill for OpenCode",
+        }
         log_text = ""
         for log in logs:
             parsed = json.loads(log.read_text(encoding="utf-8"))
             self.assertIn("info", parsed)
-            log_text += str(parsed.get("info", {}).get("title", ""))
+            title = str(parsed.get("info", {}).get("title", ""))
+            self.assertNotIn(title, excluded_titles, f"excluded session log present: {log.name}")
+            log_text += title
         for web_topic in [
             "Issue #21 frontend implementation",
             "Issue #20 implementation",
