@@ -2,7 +2,7 @@ import datetime as dt
 import html
 import re
 import unicodedata
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from .policy import ApplicationException, EvaluationOutcome, StuckApplication
 
@@ -151,13 +151,18 @@ def render_hiring_manager_page(
 
 
 def render_index(
-    outcome: EvaluationOutcome, hiring_manager_filenames: Dict[str, str]
+    outcome: EvaluationOutcome,
+    hiring_manager_filenames: Dict[str, str],
+    foreign_files: Optional[List[str]] = None,
 ) -> str:
     ignored_extra_columns = (
         ", ".join(outcome.ignored_extra_columns)
         if outcome.ignored_extra_columns
         else "None"
     )
+    if foreign_files is None:
+        foreign_files = list(getattr(outcome, "foreign_files", []) or [])
+    foreign_files_text = ", ".join(foreign_files) if foreign_files else "None"
     summary_rows = [
         ("Rows read", str(outcome.rows_read)),
         ("Exact Duplicates dropped", str(len(outcome.exact_duplicates))),
@@ -188,6 +193,7 @@ def render_index(
         ),
         ("Data Notes", str(len(outcome.data_notes))),
         ("Ignored extra columns", ignored_extra_columns),
+        ("Foreign files", foreign_files_text),
     ]
     summary_html = "".join(
         "<tr>"
@@ -204,6 +210,7 @@ def render_index(
         "</li>"
         for hiring_manager_list in outcome.hiring_manager_lists
     )
+    links_list_html = _render_items_or_none(links_html)
 
     if outcome.zero_stuck_hiring_managers:
         zero_stuck_html = "<ul>" + "".join(
@@ -246,7 +253,7 @@ def render_index(
         "<li>"
         f"Line {duplicate.line_number} duplicates line {duplicate.original_line_number}: "
         f"{_escape(duplicate.candidate_name)} ({_escape(duplicate.email)}), "
-        f"{_escape(duplicate.job_title)}"
+        f"{_escape(duplicate.job_title)} - exact duplicate row dropped"
         "</li>"
         for duplicate in outcome.exact_duplicates
     )
@@ -290,7 +297,11 @@ def render_index(
             f"{_render_table(headers, rows)}"
         )
     conflicts_html = (
-        "\n".join(conflict_tables) if conflict_tables else "<p>None</p>"
+        "<p>Rows for the same Application disagree on one or more fields; the "
+        "Application is excluded from Hiring Manager lists until reviewed.</p>\n"
+        + "\n".join(conflict_tables)
+        if conflict_tables
+        else "<p>None</p>"
     )
 
     malformed_items = "".join(
@@ -314,7 +325,7 @@ def render_index(
         f"<tbody>{summary_html}</tbody>\n"
         "</table>\n"
         "<h2>Stuck Lists</h2>\n"
-        f"<ul>{links_html}</ul>\n"
+        f"{links_list_html}\n"
         "<h2>No stuck candidates this week</h2>\n"
         f"{zero_stuck_html}\n"
         "<h2>Dropped Exact Duplicates</h2>\n"

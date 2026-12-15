@@ -10,6 +10,7 @@ from .errors import ConfigError, ExportError, StuckReportError
 from .ingest import parse_export
 from .policy import evaluate
 from .render import (
+    GENERATOR_META,
     build_hiring_manager_filenames,
     render_hiring_manager_page,
     render_index,
@@ -54,6 +55,25 @@ def _resolve_as_of(cli_value: Optional[str], config_value: Optional[dt.date]) ->
     return dt.date.today()
 
 
+def _is_tool_created_html(path: Path) -> bool:
+    if not path.is_file() or path.suffix.lower() != ".html":
+        return False
+    try:
+        return GENERATOR_META in path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return False
+
+
+def _find_foreign_files(date_dir: Path) -> list:
+    if not date_dir.is_dir():
+        return []
+    return sorted(
+        path.name
+        for path in date_dir.iterdir()
+        if not _is_tool_created_html(path)
+    )
+
+
 def run(args) -> int:
     config = load_config(Path(args.config))
     as_of = _resolve_as_of(args.as_of, config.as_of_date)
@@ -70,6 +90,10 @@ def run(args) -> int:
     hiring_manager_filenames = build_hiring_manager_filenames(
         outcome.hiring_manager_lists
     )
+    date_dir = Path(args.out) / outcome.as_of.isoformat()
+    foreign_files = _find_foreign_files(date_dir)
+    outcome.foreign_files = foreign_files
+
     hiring_manager_pages = {
         hiring_manager_filenames[hiring_manager_list.hiring_manager]: render_hiring_manager_page(
             hiring_manager_list.hiring_manager,
@@ -78,15 +102,25 @@ def run(args) -> int:
         )
         for hiring_manager_list in outcome.hiring_manager_lists
     }
-    index_html = render_index(outcome, hiring_manager_filenames)
+    index_html = render_index(
+        outcome, hiring_manager_filenames, foreign_files=foreign_files
+    )
 
-    date_dir = Path(args.out) / outcome.as_of.isoformat()
+    planned_outputs = dict(hiring_manager_pages)
+    planned_outputs["index.html"] = index_html
+    for filename in planned_outputs:
+        target = date_dir / filename
+        if target.exists() and not _is_tool_created_html(target):
+            raise ExportError(
+                f"Output file {target} already exists and was not created by "
+                "stuck_report; refusing to overwrite it"
+            )
+
     date_dir.mkdir(parents=True, exist_ok=True)
 
-    for filename, page_html in hiring_manager_pages.items():
+    for filename, page_html in planned_outputs.items():
         (date_dir / filename).write_text(page_html, encoding="utf-8")
     index_path = date_dir / "index.html"
-    index_path.write_text(index_html, encoding="utf-8")
 
     print(
         f"Processed {outcome.rows_read} rows: "

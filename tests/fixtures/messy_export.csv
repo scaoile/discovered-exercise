@@ -28,3 +28,11 @@ Assessment Completed,nora@example.com,Nora No Manager,2026-11-29,Plumber,,80,EXT
 Assessment Completed,immediate-nodate@example.com,Immediate No Date,,Plumber,Pat Manager,80,EXTRA-CONTACT-PHI
 New candidate,stale-nodate@example.com,Stale No Date,,Plumber,Pat Manager,,EXTRA-CONTACT-CHI
 Enigma Status,unknown@example.com,Unknown Status,2026-11-29,Plumber,Quinn Manager,70,EXTRA-CONTACT-PSI
+Assessment Completed,zoe+html@example.com,"Zoë <script>alert(""x"")</script> & Co",2026-11-29,Plumber & <Main>,"R&D <Manager> ""Ölaf""","Score <80> & ""ç""",EXTRA-CONTACT-OMEGA
+"Mystery <Status> & ""?""",escape+html@example.com,"Éxc <eption> & ""Quoted""",2026-11-29,HVAC <Tech> & Co,Quinn Manager,70,EXTRA-CONTACT-OMEGA
+"Mystery <Status> & ""?""",escape+html@example.com,"Éxc <eption> & ""Quoted""",2026-11-29,HVAC <Tech> & Co,Quinn Manager,70,EXTRA-CONTACT-OMEGA
+Assessment Completed,lea+html@example.com,"Léa <NoManager> & ""Quoted""",2026-11-29,Plumber & <Pipe>,,80,EXTRA-CONTACT-OMEGA
+New candidate,note+html@example.com,"Nöte <Score> & ""Mismatch""",2026-11-29,Plumber,Quinn Manager,"<55> & ""A""",EXTRA-CONTACT-OMEGA
+Assessment Completed,conflict+html@example.com,"Cónflict <Person> & ""Q""",2026-11-29,Plumber,Cónflict <Manager> & Co,80,EXTRA-CONFLICT-ONE
+New candidate,conflict+html@example.com,"Cónflict <Person> & ""Q""",2026-11-25,Plumber,Cónflict <Manager> & Co,80,EXTRA-CONFLICT-TWO
+Assessment Completed,broken-html@example.com,"Breaking <Row> & ""Quoted""",2026-11-29,Plumber,Pat Manager,80

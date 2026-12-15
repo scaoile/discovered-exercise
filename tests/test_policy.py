@@ -5,7 +5,7 @@ from pathlib import Path
 from stuck_report.config import load_config
 from stuck_report.ingest import parse_export
 from stuck_report.policy import evaluate
-from stuck_report.render import render_index
+from stuck_report.render import build_hiring_manager_filenames, render_index
 from tests.cli_runner import REPO_ROOT
 
 
@@ -34,7 +34,10 @@ class PolicyEvaluationAcceptanceTests(unittest.TestCase):
             exception.candidate_name: exception
             for exception in outcome.missing_hiring_managers
         }
-        self.assertEqual(set(missing_hiring_managers), {"Nora No Manager"})
+        self.assertEqual(
+            set(missing_hiring_managers),
+            {"Nora No Manager", 'Léa <NoManager> & "Quoted"'},
+        )
         missing_hiring_manager = missing_hiring_managers["Nora No Manager"]
         self.assertEqual(missing_hiring_manager.line_number, 27)
         self.assertEqual(missing_hiring_manager.email, "nora@example.com")
@@ -48,7 +51,10 @@ class PolicyEvaluationAcceptanceTests(unittest.TestCase):
             exception.candidate_name: exception
             for exception in outcome.unknown_statuses
         }
-        self.assertEqual(set(unknown_statuses), {"Unknown Status"})
+        self.assertEqual(
+            set(unknown_statuses),
+            {"Unknown Status", 'Éxc <eption> & "Quoted"'},
+        )
         unknown_status = unknown_statuses["Unknown Status"]
         self.assertEqual(unknown_status.line_number, 30)
         self.assertEqual(unknown_status.email, "unknown@example.com")
@@ -136,7 +142,7 @@ class PolicyEvaluationAcceptanceTests(unittest.TestCase):
 
         self.assertEqual(
             [manager_list.hiring_manager for manager_list in outcome.hiring_manager_lists],
-            ["Pat Manager"],
+            ["Pat Manager", 'R&D <Manager> "Ölaf"'],
         )
         self.assertEqual(outcome.zero_stuck_hiring_managers, ["Quinn Manager"])
 
@@ -189,7 +195,13 @@ class PolicyEvaluationAcceptanceTests(unittest.TestCase):
 
         notes_by_candidate = {note.candidate_name: note for note in outcome.data_notes}
         self.assertEqual(
-            set(notes_by_candidate), {"Missing Score", "New Score", "Send Score"}
+            set(notes_by_candidate),
+            {
+                "Missing Score",
+                "New Score",
+                "Send Score",
+                'Nöte <Score> & "Mismatch"',
+            },
         )
         self.assertIn(
             "blank Assessment Score",
@@ -277,10 +289,9 @@ class PolicyExceptionReportingTests(unittest.TestCase):
     def test_index_groups_exceptions_with_details_and_summary_counts(self):
         outcome = evaluate_fixture()
 
-        hiring_manager_filenames = {
-            manager_list.hiring_manager: "pat-manager.html"
-            for manager_list in outcome.hiring_manager_lists
-        }
+        hiring_manager_filenames = build_hiring_manager_filenames(
+            outcome.hiring_manager_lists
+        )
         index_html = render_index(outcome, hiring_manager_filenames)
 
         sections = {
@@ -309,7 +320,7 @@ class PolicyExceptionReportingTests(unittest.TestCase):
                     self.assertIn(fragment, section)
         self.assertRegex(
             index_html,
-            r">Missing Hiring Manager Exceptions</th><td[^>]*>1</td>",
+            r">Missing Hiring Manager Exceptions</th><td[^>]*>2</td>",
         )
         self.assertRegex(
             index_html,
@@ -321,7 +332,7 @@ class PolicyExceptionReportingTests(unittest.TestCase):
         )
         self.assertRegex(
             index_html,
-            r">Unknown Status Exceptions</th><td[^>]*>1</td>",
+            r">Unknown Status Exceptions</th><td[^>]*>2</td>",
         )
 
 
@@ -329,8 +340,8 @@ class PolicyIdentityTests(unittest.TestCase):
     def test_exact_duplicates_conflicts_and_multi_job_applications(self):
         outcome = evaluate_fixture()
 
-        self.assertEqual(outcome.rows_read, 28)
-        self.assertEqual(len(outcome.exact_duplicates), 1)
+        self.assertEqual(outcome.rows_read, 35)
+        self.assertEqual(len(outcome.exact_duplicates), 2)
         duplicate = outcome.exact_duplicates[0]
         self.assertEqual(duplicate.line_number, 11)
         self.assertEqual(duplicate.original_line_number, 2)
@@ -338,7 +349,7 @@ class PolicyIdentityTests(unittest.TestCase):
         self.assertEqual(duplicate.email, "alice@example.com")
         self.assertEqual(duplicate.job_title, "Plumber")
 
-        self.assertEqual(len(outcome.conflicts), 1)
+        self.assertEqual(len(outcome.conflicts), 2)
         conflict = outcome.conflicts[0]
         self.assertEqual([row.line_number for row in conflict.rows], [12, 13])
         self.assertEqual(
