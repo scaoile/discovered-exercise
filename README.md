@@ -1,18 +1,47 @@
 # Weekly Stuck List Tool
 
-**Requirement: Python 3.9 or newer.** No third-party packages are needed, so there is nothing to install with `pip`. The tool uses only the Python standard library and works offline.
+**Requirement: Python 3.9 or newer.** No third-party packages are needed, so there is nothing to install with `pip`. The tool uses only the Python standard library, works offline, and keeps candidate data on your computer.
 
-This command-line tool turns one weekly Discovered Export CSV into an Office Manager Index and one self-contained HTML Stuck List per Hiring Manager who has at least one Stuck Application. It never edits the Export, silently drops rows, or guesses missing data: Exact Duplicates, Conflicts, Exceptions, Data Notes, ignored columns, and foreign files are all reported.
+The primary interface is a local web app: one command starts a localhost-only server and opens your browser, where the Office Manager uploads one weekly Discovered Export CSV and generates the Office Manager Index and one self-contained HTML Stuck List per Hiring Manager who has at least one Stuck Application. The CLI remains a supported internal/fallback entry point with the same policy, config, output, and safety rules. Both interfaces never edit the Export, silently drop rows, or guess missing data: Exact Duplicates, Conflicts, Exceptions, Data Notes, ignored columns, and foreign files are all reported.
 
-## Quickstart
+## Web quickstart
 
-Run these commands from the repository root. The sample Export and shipped `config.json` are included, so setup is just opening a terminal with Python 3.9+ available.
+Run this one command from the repository root. The sample Export and shipped `config.json` are included, so setup is just opening a terminal with Python 3.9+ available.
+
+```bash
+python -m stuck_report.web
+```
+
+On Windows, if `python` is not on your `PATH`, use `py -m stuck_report.web` instead. On macOS or Linux, use `python3` if that is how Python 3 is installed.
+
+The command starts a local server bound only to `127.0.0.1`, prints `Stuck Report web app running at http://127.0.0.1:8000/`, and opens that address in your default browser. Keep the terminal open while you use the app; press `Ctrl+C` in the terminal to stop the server when finished. For a headless or automated launch on a free loopback port without opening a browser, run `python -m stuck_report.web --no-browser --port 0`.
+
+Try the sample Export in the browser:
+
+1. Check the **Effective As-of Date** shown in the page header. With the shipped `config.json` (`"as_of_date": null`) it is the local run date.
+2. In **Upload the Export**, choose `docs/practical-exercise-sample-export.csv` as the single CSV Export.
+3. In **Check the As-of Date**, optionally enter `2026-11-30` in the As-of Date override field to reproduce the sample week. Leave it blank to use the effective date already shown.
+4. Click **Generate**. The results view shows `Stuck Lists Generated`, `As-of Date: 2026-11-30`, a Run Summary, an **Open Office Manager Index** link to `/output/2026-11-30/index.html`, and links to the generated Hiring Manager Stuck Lists: Dana Wu (`dana-wu.html`) and Mike Torres (`mike-torres.html`). The sample summary shows 47 rows read, 20 Stuck Applications, and 2 Hiring Manager pages generated.
+5. Click **Open Office Manager Index** or any Hiring Manager link to open the actual generated HTML file through the local server. The files are also written under `output/2026-11-30/` in the repository folder.
+
+The effective As-of Date precedence in the web app is: the As-of Date override field (when non-blank), then a non-null `as_of_date` in the configured JSON config, then the machine's local run date. An invalid override shows a plain-English validation page and writes nothing.
+
+## Weekly workflow for the Office Manager
+
+1. Export the week's Applications from Discovered as a UTF-8 CSV.
+2. Start the local web app with `python -m stuck_report.web` (or use the CLI fallback below).
+3. On the upload page, choose the one CSV Export, confirm or override the As-of Date, and click **Generate**.
+4. Review the results view's Run Summary and links. Click **Open Office Manager Index**.
+5. On the Office Manager Index, review the Run Summary, Hiring Managers under "No stuck candidates this week", Exceptions, Conflicts, and Data Notes. Investigate or fix anything flagged; nothing is sent automatically and the input CSV is never changed.
+6. Open each Hiring Manager's Stuck List page from the Index (or the results view). Select the Stuck List table (or the whole page) in the browser, copy it, and paste it into a Gmail or Outlook message. The inline table styles keep borders, columns, and blank Assessment Score cells readable when pasted. The tool does not send email or create draft messages; one copy-paste per Hiring Manager is still required.
+
+## CLI fallback
+
+The CLI is a supported internal and fallback entry point. It uses the same shared report-generation path, JSON config, policy, HTML output, and safe regeneration rules as the web app. From the repository root:
 
 ```bash
 python -m stuck_report docs/practical-exercise-sample-export.csv --as-of 2026-11-30
 ```
-
-On Windows, if `python` is not on your `PATH`, use `py -m stuck_report ...` instead. On macOS or Linux, use `python3` if that is how Python 3 is installed.
 
 The command prints a short summary and finishes with exit status 0:
 
@@ -21,21 +50,49 @@ Processed 47 rows: 20 Stuck Applications across 2 Hiring Managers.
 Wrote 2 Hiring Manager page(s) and index: output/2026-11-30/index.html
 ```
 
-The printed path uses your operating system's separator, so on Windows it appears as `output\2026-11-30\index.html`; it is the same file. Open `output/2026-11-30/index.html` in a browser. The folder also contains one Stuck List page per Hiring Manager with Stuck Applications for the sample: `dana-wu.html` and `mike-torres.html`. The `--as-of 2026-11-30` flag makes this sample run reproducible; for a real weekly Export, omit it to use the As-of Date in `config.json` (or the local run date when `config.json` has `"as_of_date": null`), or pass the week's As-of Date.
+The printed path uses your operating system's separator, so on Windows it appears as `output\2026-11-30\index.html`; it is the same file. Open `output/2026-11-30/index.html` to review the Office Manager Index and the linked Stuck Lists (`dana-wu.html` and `mike-torres.html`). The `--as-of 2026-11-30` flag makes this sample run reproducible. For a real weekly Export, omit it to use the As-of Date in `config.json` (or the local run date when `config.json` has `"as_of_date": null`), or pass the week's As-of Date. Replace the sample path with your Export path when running for real.
 
-For a real weekly run, replace the sample path with your Export path:
+### CLI options
 
-```bash
-python -m stuck_report path/to/weekly-export.csv
+```text
+python -m stuck_report EXPORT [--config PATH] [--out DIR] [--as-of YYYY-MM-DD]
 ```
 
-## Weekly workflow for the Office Manager
+| Argument / flag | Default | Valid values and meaning |
+|---|---|---|
+| `EXPORT` | Required | Path to the weekly Export CSV. |
+| `--config PATH` | `config.json` in the current working directory | Path to the JSON policy config. |
+| `--out DIR` | `output` in the current working directory | Base output directory. Output goes into a `YYYY-MM-DD` subfolder named for the effective As-of Date. |
+| `--as-of YYYY-MM-DD` | Not set; falls back to config `as_of_date`, then the local run date | ISO date used for elapsed days and the output folder name. Overrides config. |
 
-1. Export the week's Applications from Discovered as a UTF-8 CSV.
-2. Run `python -m stuck_report path/to/export.csv` (add `--as-of YYYY-MM-DD` to pin the week's reference date).
-3. Open `output/<as-of-date>/index.html` in a browser.
-4. Review the Run Summary, Exceptions, Conflicts, and Data Notes on the Index. Fix or investigate anything flagged; nothing is sent automatically.
-5. Open each Hiring Manager's Stuck List page from the links on the Index. Select the Stuck List table (or the whole page) in the browser, copy it, and paste it into a Gmail or Outlook message. The inline table styles preserve columns and readable formatting when pasted. The tool does not send email or create draft messages; one copy-paste per Hiring Manager is still required.
+Successful CLI runs exit 0 and print the counts plus the Index path. Handled failures exit non-zero, print an `Error:` message to stderr with no traceback, and do not write or delete any output files. Command-line usage mistakes (for example a missing `EXPORT` path or unknown flag) print argparse's `usage:` message and also exit non-zero without changing files.
+
+## Web app options and routes
+
+The web app is launched with `python -m stuck_report.web`; it accepts only these optional flags and never accepts a network-wide bind address.
+
+| Flag | Default | Valid values and meaning |
+|---|---|---|
+| `--config PATH` | `config.json` in the current working directory | Path to the JSON policy config used for browser runs. There is no browser-side policy editor. |
+| `--out DIR` | `output` in the current working directory | Base output directory; generated pages go into its `YYYY-MM-DD` date subfolder. |
+| `--port PORT` | `8000` | Loopback port from `0` to `65535`. `0` picks a free ephemeral port on `127.0.0.1`. Invalid ports and already-bound ports exit cleanly with a plain-English `Error:` message. |
+| `--no-browser` | Browser opens automatically | Flag that suppresses automatic browser opening for automated or headless launches. |
+
+| Route | Behavior |
+|---|---|
+| `GET /` | Simple HTML upload form: one CSV file input, the effective As-of Date, an optional As-of Date override field, and a Generate button. If the config cannot be read or validated, the page shows the plain-English error and generates nothing. |
+| `POST /generate` | Accepts one multipart CSV upload plus an optional As-of Date override, runs the shared generation path, and returns HTTP 200 with the results view on success. Blocking validation failures return HTTP 400 with a plain-English error view, no traceback, and no created, changed, or deleted output files. |
+| `GET /output/<YYYY-MM-DD>/<filename>.html` | Serves only tool-created generated HTML carrying the generator marker inside the configured date folder. Missing, foreign, invalid, directory, traversal, and out-of-tree paths return 404; arbitrary local files are never exposed. |
+
+## Local-only privacy model
+
+The web app is designed so candidate data stays on the Office Manager's machine:
+
+- The server binds only to loopback `127.0.0.1`. There is no hosting, network-wide bind flag, or remote access.
+- There is no authentication, database, upload persistence, temporary upload storage, or external network request. The uploaded CSV is processed in memory for that request; the only files written are the generated report HTML files under the configured output date folder.
+- Request bodies and uploaded CSV content are not logged, and candidate data is not placed in URLs. Results links contain only the As-of Date and generated manager slug filenames.
+- The web UI and generated Index/Stuck List pages are self-contained HTML5 with inline CSS, no JavaScript, and no external stylesheets, fonts, images, scripts, or links. The pages display a `Local only` privacy cue.
+- The output route serves only marked generated HTML strictly inside the configured date folder and returns 404 for anything else.
 
 ## Export format
 
@@ -58,10 +115,11 @@ Field values are not fuzzy-matched or silently corrected:
 - `Status Date` is parsed only in these forms: ISO `YYYY-MM-DD`, `D Mon YYYY`/`DD Mon YYYY` with English three-letter month abbreviations (for example `29 Nov 2026`), and US `M/D/YYYY`/`MM/DD/YYYY`. Slash dates are month-first; day-first strings, invalid calendar dates, future dates after the As-of Date, and unsupported formats become Exceptions and are never guessed.
 - A blank `Status Date` is treated as missing, not as "today" or zero days.
 - CSV line numbers in reports start at the header as line 1, so the first data row is line 2.
+- The web app accepts header-only Exports as a successful zero-row run (an Index link and no Hiring Manager links) and reports malformed CSV rows as Exceptions rather than crashing.
 
 ## Stuck policy
 
-The shipped `config.json` encodes this policy:
+The shipped `config.json` encodes this policy and is shared by the web app and CLI:
 
 | Status | Stuck trigger | Suggested Next Action |
 |---|---|---|
@@ -76,8 +134,8 @@ The shipped `config.json` encodes this policy:
 - **Immediate** means the Application is stuck as soon as that Status is current, regardless of elapsed days.
 - **Stale** means the Application becomes stuck only when elapsed calendar days from Status Date to the As-of Date is **strictly greater** than `stale_days`. With the default of 7, exactly 7 elapsed days is not stuck; 8 or more is stuck.
 - If an immediate-stuck Application is also older than the stale threshold, its Stuck Reason includes both the immediate follow-up reason and the stale-duration reason.
-- Days Stuck is the whole number of calendar days from Status Date to the As-of Date. Immediate-stuck Applications with a missing or unusable Status Date still appear on the Hiring Manager list with `unknown` days and are also reported in Exceptions. Stale-only Applications with a missing or unusable Status Date cannot be evaluated and appear only in Exceptions.
-- Unknown Statuses are never guessed into a stuck category; they go to the Exceptions list.
+- Days Stuck is the whole number of calendar days from Status Date to the As-of Date. Immediate-stuck Applications with a missing or unusable Status Date still appear on the Hiring Manager's Stuck List with `unknown` days and are also reported in Exceptions. Stale-only Applications with a missing or unusable Status Date cannot be evaluated and appear only in Exceptions.
+- Unknown Statuses are never guessed into a stuck category; they go to Exceptions.
 - A blank Hiring Manager is never inferred from Job Title; the Application goes to Exceptions.
 - Assessment Score never determines Status or stuck eligibility. It is shown on each Hiring Manager's Stuck List (blank when missing).
 - Hiring Manager rows are sorted by known days stuck descending, then rows with unknown days last, then Candidate name and Job Title alphabetically (case-insensitive).
@@ -88,12 +146,12 @@ The Export has no interview-date column. The tool cannot tell whether an `Interv
 
 ## Configuration
 
-By default the tool reads `config.json` from the current working directory; use `--config PATH` to read another file. JSON itself has no comments, so this section documents every key. Invalid JSON, missing required keys, unknown keys, wrong types, negative thresholds, invalid dates, unsupported `stuck` values, or missing actions for stuck Statuses stop the run with a clear error naming the offending key/value and leave existing outputs untouched.
+Both the web app and CLI read `config.json` from the current working directory by default; use `--config PATH` to read another file. The web app uses this JSON policy config for every browser run and has no browser-side policy editor. JSON itself has no comments, so this section documents every key. Invalid JSON, missing required keys, unknown keys, wrong types, negative thresholds, invalid dates, unsupported `stuck` values, or missing actions for stuck Statuses stop the run with a clear error naming the offending key/value and leave existing outputs untouched; in the web app the error is shown in plain English on the page and in the validation view.
 
 | Key | Required? | Valid values | Shipped default | Meaning |
 |---|---|---|---|---|
 | `stale_days` | Yes | Non-negative integer (`0`, `1`, `2`, ...) | `7` | Number of elapsed calendar days after which a `stale` Status becomes stuck. The trigger is strictly greater than this number. |
-| `as_of_date` | No | `null`, omitted, or ISO date string `YYYY-MM-DD` | `null` | Reference date for elapsed-day calculations. Precedence: `--as-of` CLI flag, then a non-null `as_of_date`, then the machine's local run date. The output folder is named with the effective As-of Date. |
+| `as_of_date` | No | `null`, omitted, or ISO date string `YYYY-MM-DD` | `null` | Reference date for elapsed-day calculations. Web precedence: override field, then non-null config date, then local run date. CLI precedence: `--as-of`, then non-null config date, then local run date. The output folder is named with the effective As-of Date. |
 | `statuses` | Yes | JSON object mapping exact Status names to rule objects | Policy table above | Statuses not listed here are reported as Unknown Status Exceptions. |
 | `statuses.<name>.stuck` | Yes | `"immediate"`, `"stale"`, or `"never"` | Per policy table | How that Status triggers stuckness. |
 | `statuses.<name>.action` | Yes for `immediate` and `stale`; must be absent, `null`, or empty for `never` | Non-empty string for stuck Statuses; `null`/empty/absent for `never` | Per policy table | Suggested Next Action shown to the Hiring Manager. |
@@ -140,29 +198,14 @@ Unknown top-level keys and unknown keys inside a status rule are rejected, so ty
 Common edits:
 
 - **Change the stale threshold:** set `"stale_days": 10` to make stale Statuses wait until 11+ elapsed days.
-- **Pin the As-of Date:** set `"as_of_date": "2026-11-30"` for repeatable runs, or leave `null` to use the run date. `--as-of YYYY-MM-DD` overrides it for one run.
+- **Pin the As-of Date:** set `"as_of_date": "2026-11-30"` for repeatable runs, or leave `null` to use the local run date. In the web app the As-of Date override field wins for that upload; in the CLI `--as-of YYYY-MM-DD` overrides it for that run.
 - **Change a Status policy:** change its `stuck` value to `"immediate"`, `"stale"`, or `"never"`. Immediate and stale rules need a non-empty `action`; a never-stuck rule needs `"action": null` (or no action/blank action).
 - **Change wording:** edit the `action` string for a Status. It appears in the Suggested Next Action column.
 - **Add or handle a new Discovered Status:** add an entry under `statuses` with its rule and action. Until you do, rows with that Status are listed under Exceptions rather than guessed.
 
-## Command-line options
-
-```text
-python -m stuck_report EXPORT [--config PATH] [--out DIR] [--as-of YYYY-MM-DD]
-```
-
-| Argument / flag | Default | Valid values and meaning |
-|---|---|---|
-| `EXPORT` | Required | Path to the weekly Export CSV. |
-| `--config PATH` | `config.json` in the current working directory | Path to the JSON policy config. |
-| `--out DIR` | `output` in the current working directory | Base output directory. Output goes into a `YYYY-MM-DD` subfolder named for the effective As-of Date. |
-| `--as-of YYYY-MM-DD` | Not set; falls back to config `as_of_date`, then the local run date | ISO date used for elapsed days and the output folder name. Overrides config. |
-
-Successful runs exit 0 and print the counts plus the Index path. Handled failures exit non-zero, print an `Error:` message to stderr with no traceback, and do not write or delete any output files.
-
 ## Output folder and pages
 
-For an As-of Date of `2026-11-30` with the sample Export, the default output is:
+For an As-of Date of `2026-11-30` with the sample Export, the default output for both the web app and CLI is:
 
 ```text
 output/
@@ -172,21 +215,21 @@ output/
     └── mike-torres.html    Stuck List for Mike Torres
 ```
 
-**Office Manager Index (`index.html`)** shows the As-of Date, links to every Hiring Manager's Stuck List, the Run Summary, Hiring Managers under "No stuck candidates this week", every Exception category, and Data Notes. The Run Summary reports rows read, Exact Duplicates dropped, Conflicts, each Exception count, Stuck Applications, `Hiring Manager pages generated`, zero-stuck Hiring Managers, Data Notes, ignored extra column names, and foreign files in the date folder.
+**Office Manager Index (`index.html`)** shows the As-of Date, links to every Hiring Manager's Stuck List using relative filenames, the Run Summary, Hiring Managers under "No stuck candidates this week", Exceptions grouped by category, and Data Notes. The Run Summary reports rows read, Exact Duplicates dropped, Conflicts, each Exception count, Stuck Applications, `Hiring Manager pages generated`, zero-stuck Hiring Managers, Data Notes, ignored extra column names, and foreign files in the date folder.
 
 **Stuck List pages** are generated only for Hiring Managers with at least one Stuck Application. Each page shows the Hiring Manager name, As-of Date, and a table with these columns: Candidate, Email, Job Title, Status, Stuck Reason, Days Stuck, Suggested Next Action, Assessment Score. Missing Assessment Score is an empty cell; missing/unusable dates show `unknown` days.
 
-Pages are self-contained HTML5 with UTF-8 encoding, inline CSS, simple semantic tables, no JavaScript, and no external stylesheets, fonts, images, scripts, or links. They open offline in any browser and paste cleanly into Gmail or Outlook. Every value from the Export is HTML-escaped. Filenames are deterministic lowercase slugs of the Hiring Manager name (with `-2`, `-3`, and so on for collisions).
+Pages are self-contained HTML5 with UTF-8 encoding, inline CSS, simple semantic tables, no JavaScript, and no external stylesheets, fonts, images, scripts, or links. They open offline in any browser and paste cleanly into Gmail or Outlook. Every value from the Export is HTML-escaped. Filenames are deterministic lowercase slugs of the Hiring Manager name (with `-2`, `-3`, and so on for collisions). The web results view links to the same files through `/output/<YYYY-MM-DD>/<filename>.html`; the Index and Stuck List pages keep their relative links unchanged from the CLI output.
 
 ### Rerunning and foreign files
 
-Running for a different As-of Date creates a separate date folder and leaves earlier folders untouched. Rerunning the same As-of Date replaces the current tool-created pages and removes stale tool-created Stuck List pages, so old lists do not linger.
+Running for a different As-of Date creates a separate date folder and leaves earlier folders untouched. Rerunning the same As-of Date from the web app or CLI replaces the current tool-created pages and removes stale tool-created Stuck List pages, so old lists do not linger.
 
-The tool recognizes its own pages by a fixed generator marker in the HTML metadata. Anything else in the date folder (your notes, other files, or HTML the tool did not create) is treated as a **foreign file**: it is never deleted or modified and is named under `Foreign files` in the Run Summary and Index. If a file the tool needs to write (for example `index.html` or a manager page) is already occupied by a foreign file, the run aborts with an error before deleting or writing anything.
+The tool recognizes its own pages by a fixed generator marker in the HTML metadata. Anything else in the date folder (your notes, other files, or HTML the tool did not create) is treated as a **foreign file**: it is never deleted or modified and is named under `Foreign files` in the Run Summary and Index. If a file the tool needs to write (for example `index.html` or a manager page) is already occupied by a foreign file, the run aborts with an error before deleting or writing anything; in the web app this appears as a validation error and existing files stay unchanged.
 
 ## How messy data is reported
 
-Nothing is changed silently. Every adjustment or unresolved problem is reported on `index.html`, with CSV line numbers and identifying fields where available. A row can appear in more than one category.
+Nothing is changed silently. Every adjustment or unresolved problem is reported on `index.html`, with CSV line numbers and identifying fields where available. A row can appear in more than one category. In the web app, upload the Export and open the Index from the results view to review them; the CLI writes the same Index to the output folder.
 
 - **Exact Duplicate:** an Export row identical to an earlier row in every raw field, including extra columns. The first row is kept; later copies are dropped and reported with both line numbers and identifying fields. Dropped duplicates do not appear on Hiring Manager lists.
 - **Conflict:** multiple non-identical rows for the same Application (same normalized Email + Job Title) disagree on one or more fields. Every conflicting row and its values is shown; the whole Application is excluded from Hiring Manager lists and Data Notes until the Office Manager reviews it. The tool never picks a "latest" or "furthest-progressed" row.
@@ -195,34 +238,41 @@ Nothing is changed silently. Every adjustment or unresolved problem is reported 
 - **Ignored extra columns:** unexpected headers are accepted, excluded from policy and Stuck Lists, and listed by name in the Run Summary.
 - **Foreign files:** files in the date folder not created by the tool are left untouched and named in the Run Summary and Index.
 
+Invalid or future Status Dates, unknown Statuses, missing Hiring Managers, missing Status Dates, malformed rows, Conflicts, and Exact Duplicates are reported on the Index instead of stopping the run. A header-only Export succeeds with a zero-row Run Summary and no Stuck List pages; a file with no header row is a blocking validation error.
+
 ## Why HTML output, and what is deferred
 
-V1 produces self-contained HTML because the Office Manager's job is to review data problems and paste each Hiring Manager's list into email. A self-contained HTML page opens offline in any browser, needs no installation, keeps a readable tabular structure when copied into Gmail or Outlook, and avoids mail-client-specific `.eml` behavior. The trade-off is that HTML is not itself an email: the Office Manager still copies each manager table into a message. Plain-text email drafts and `.eml` files are deferred to future work.
+V1 produces self-contained HTML because the Office Manager's job is to review data problems and paste each Hiring Manager's list into email. A self-contained HTML page opens offline in any browser, needs no installation, keeps a readable tabular structure when copied into Gmail or Outlook, and avoids mail-client-specific `.eml` behavior. The local web app makes the same pages reachable from the browser after upload while keeping the CLI fallback and generated file structure intact. The trade-off is that HTML is not itself an email: the Office Manager still copies each manager table into a message. Plain-text email drafts and `.eml` files are deferred to future work.
 
 ## Troubleshooting
 
-Config, Export, As-of Date, and output-safety failures print `Error: ...` to stderr, exit non-zero, and leave existing outputs untouched. Command-line usage mistakes (for example a missing `EXPORT` path or an unknown flag) print argparse's `usage:` message and also exit non-zero without writing or deleting files.
+For config, Export, As-of Date, and output-safety failures, the CLI prints `Error: ...` to stderr, exits non-zero, and leaves existing outputs untouched. The web app shows the plain-English error in the form/validation view, returns HTTP 400, includes no traceback, and also leaves existing outputs untouched. Command-line usage mistakes (for example a missing `EXPORT` path or unknown flag) print argparse's `usage:` message and exit non-zero without writing or deleting files.
 
-| Message or symptom | What it means | What to do |
+| Message or symptom | Where | What it means / what to do |
 |---|---|---|
-| `this tool requires Python 3.9 or newer; you are running Python ...` | Python is too old. | Install Python 3.9+ and rerun with that interpreter. |
-| `could not read config file ...` | The config path is missing or unreadable. | Check the path, or pass `--config PATH`. Default is `config.json` in the current working directory. |
-| `config file ... is not valid JSON at line ... column ...` | JSON syntax error. | Fix the quoted line/column, for example a missing comma or trailing brace. |
-| `unknown config key(s): ...` or `config is missing required key: ...` | A typo or missing required key. | Use only `stale_days`, `as_of_date`, and `statuses`, and include required keys. |
-| `config must be a JSON object` / `config key statuses must be an object` / `status rule for '...' must be an object` | A config value has the wrong JSON shape. | Use an object at the root, an object for `statuses`, and one object per status rule. |
-| `config key stale_days must be a non-negative integer` | Threshold is a string, boolean, negative, or not an integer. | Use a whole number such as `7` or `10`. |
-| `config key as_of_date must be an ISO date (YYYY-MM-DD), got ...` | Config date is invalid or not a string. | Use a real ISO date string such as `"2026-11-30"`, or `null` to use the run date. |
-| `status rule for '...' has unsupported stuck value ...` / `requires a non-empty action` / `is never stuck and must have no action` | A status rule is incomplete or contradictory. | Use `immediate`, `stale`, or `never`; give immediate/stale rules a non-empty action and never rules no action. |
-| `action for status '...' must be a string, got ...` | Action is neither text nor `null`. | Use a text action for a stuck Status, or `null` for a never-stuck Status. |
-| `--as-of must be an ISO date (YYYY-MM-DD), got ...` | CLI date is invalid. | Pass a real calendar date such as `2026-11-30`. |
-| `could not read Export file ...` | Export path is wrong or unreadable. | Check the path and file permissions. |
-| `Export is empty: no CSV header row was found` / `Export has no CSV header row` | The file is empty, whitespace-only, or has no header. | Export the CSV again; a valid header-only file is allowed for a zero-row week. |
-| `Export header is not valid CSV: ...` | The header row has malformed CSV quoting or structure. | Fix the header or export the CSV again. |
-| `Export is missing required header(s): ...` / `Export has duplicate required header(s): ...` | Required columns are absent or duplicated. | Fix the header names so each required header appears once. |
-| `usage: stuck_report ...` / `unrecognized arguments: ...` | The command is missing `EXPORT` or uses an unknown flag. | Include the Export path and only the flags in the Command-line options table; use `python -m stuck_report --help`. |
-| `Output file ... already exists and was not created by stuck_report; refusing to overwrite it` | A planned output filename is occupied by a foreign file. | Move or rename your file, or choose a different `--out` folder. |
-
-Invalid or future Status Dates, unknown Statuses, missing Hiring Managers, missing Status Dates, malformed rows, Conflicts, and Exact Duplicates are reported on the Index instead of stopping the run.
+| `this tool requires Python 3.9 or newer; you are running Python ...` | Web or CLI startup | Python is too old. Install Python 3.9+ and rerun with that interpreter. |
+| `Error: port must be between 0 and 65535, got ...` | Web launch | `--port` is outside the valid range. Use `0` for a free loopback port or a valid port such as `8000`. |
+| `Error: could not start web server on 127.0.0.1:...` | Web launch | The chosen port is already in use or cannot be bound. Stop the other process or use `--port 0`. |
+| `unrecognized arguments: --host` or `usage: stuck_report.web ...` | Web launch | The web app always binds loopback `127.0.0.1` and does not accept a network host flag. Remove `--host`; use `python -m stuck_report.web --help`. |
+| `Please choose a CSV Export file to upload.` | Web validation view | No file was selected. Choose one CSV Export and click Generate. |
+| `Request must be a multipart/form-data upload with one CSV Export.` / `Upload request is malformed: ...` / `Upload request must include exactly one CSV Export file.` | Web validation view | The upload was malformed or contained the wrong number of files. Use the browser form and one CSV file. |
+| `Uploaded CSV Export must be UTF-8 encoded text.` | Web validation view | The uploaded file is not UTF-8 text. Re-export the CSV as UTF-8. |
+| `As-of Date override must be an ISO date (YYYY-MM-DD), got ...` | Web validation view | The optional override is invalid. Enter a real date such as `2026-11-30` or leave the field blank. |
+| `--as-of must be an ISO date (YYYY-MM-DD), got ...` | CLI | The CLI date is invalid. Pass a real calendar date such as `2026-11-30`. |
+| `could not read config file ...` | Web or CLI | The config path is missing or unreadable. Check the path, or pass `--config PATH`. Default is `config.json` in the current working directory. |
+| `config file ... is not valid JSON at line ... column ...` | Web or CLI | JSON syntax error. Fix the quoted line/column, for example a missing comma or trailing brace. |
+| `unknown config key(s): ...` or `config is missing required key: ...` | Web or CLI | A typo or missing required key. Use only `stale_days`, `as_of_date`, and `statuses`, and include required keys. |
+| `config must be a JSON object` / `config key statuses must be an object` / `status rule for '...' must be an object` | Web or CLI | A config value has the wrong JSON shape. Use an object at the root, an object for `statuses`, and one object per status rule. |
+| `config key stale_days must be a non-negative integer` | Web or CLI | Threshold is a string, boolean, negative, or not an integer. Use a whole number such as `7` or `10`. |
+| `config key as_of_date must be an ISO date (YYYY-MM-DD), got ...` | Web or CLI | Config date is invalid or not a string. Use a real ISO date string such as `"2026-11-30"`, or `null` to use the run date. |
+| `status rule for '...' has unsupported stuck value ...` / `requires a non-empty action` / `is never stuck and must have no action` | Web or CLI | A status rule is incomplete or contradictory. Use `immediate`, `stale`, or `never`; give immediate/stale rules a non-empty action and never rules no action. |
+| `action for status '...' must be a string, got ...` | Web or CLI | Action is neither text nor `null`. Use a text action for a stuck Status, or `null` for a never-stuck Status. |
+| `could not read Export file ...` | CLI | Export path is wrong or unreadable. Check the path and file permissions. |
+| `Export is empty: no CSV header row was found` / `Export has no CSV header row` | Web or CLI | The file is empty, whitespace-only, or has no header. Export the CSV again; a valid header-only file is allowed for a zero-row week. |
+| `Export header is not valid CSV: ...` | Web or CLI | The header row has malformed CSV quoting or structure. Fix the header or export the CSV again. |
+| `Export is missing required header(s): ...` / `Export has duplicate required header(s): ...` | Web or CLI | Required columns are absent or duplicated. Fix the header names so each required header appears once. |
+| `Output file ... already exists and was not created by stuck_report; refusing to overwrite it` | Web validation view or CLI | A planned output filename is occupied by a foreign file. Move or rename your file, or choose a different `--out` folder. |
+| `An unexpected error occurred while generating the Stuck Lists.` | Web 500 page | An unexpected server error occurred; no traceback is shown. Restart the web app and retry, keeping your existing output files untouched. |
 
 ## Running the tests
 
@@ -235,10 +285,12 @@ python -m unittest discover -s tests -v
 Useful focused commands:
 
 ```bash
-python -m unittest tests.test_cli -v
-python -m unittest tests.test_config_contract -v
+python -m unittest tests.test_web -v
 python -m unittest tests.test_readme -v
+python -m unittest tests.test_cli -v
+python -m unittest tests.test_ui_ux_redesign -v
+python -m unittest tests.test_config_contract -v
 python -m unittest tests.test_large_export -v
 ```
 
-The large-Export test generates 50,000 rows in a temporary directory, runs the real CLI, verifies the expected summary counts and pages, and prints elapsed time without a brittle tight timing limit. Captured evidence is in [`docs/large-export-evidence.md`](docs/large-export-evidence.md). Domain definitions are in [`GLOSSARY.md`](GLOSSARY.md), and the customer decisions behind the policy are in [`docs/definition-of-done.md`](docs/definition-of-done.md).
+`tests.test_web` starts the real local server on a loopback ephemeral port with temporary config/output paths and exercises the HTTP/web boundary, including validation errors, generated page links, privacy/static containment, and a 10,000+ row upload. The large-Export CLI test generates 50,000 rows in a temporary directory, runs the real CLI, verifies expected summary counts and pages, and prints elapsed time without a brittle tight timing limit. Captured evidence is in [`docs/large-export-evidence.md`](docs/large-export-evidence.md), [`docs/messy-export-evidence.md`](docs/messy-export-evidence.md), and [`docs/ui-ux-redesign-evidence.md`](docs/ui-ux-redesign-evidence.md). Architecture notes are in [`docs/architecture.md`](docs/architecture.md), domain definitions are in [`GLOSSARY.md`](GLOSSARY.md), and the customer decisions behind the policy are in [`docs/definition-of-done.md`](docs/definition-of-done.md).
