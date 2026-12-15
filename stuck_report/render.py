@@ -161,7 +161,7 @@ def render_index(
         else "None"
     )
     if foreign_files is None:
-        foreign_files = list(getattr(outcome, "foreign_files", []) or [])
+        foreign_files = []
     foreign_files_text = ", ".join(foreign_files) if foreign_files else "None"
     summary_rows = [
         ("Rows read", str(outcome.rows_read)),

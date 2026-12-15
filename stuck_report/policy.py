@@ -79,7 +79,6 @@ class EvaluationOutcome:
     missing_status_dates: List[ApplicationException] = field(default_factory=list)
     invalid_status_dates: List[ApplicationException] = field(default_factory=list)
     unknown_statuses: List[ApplicationException] = field(default_factory=list)
-    foreign_files: List[str] = field(default_factory=list)
 
 
 def _sort_key(application: StuckApplication):

@@ -1,9 +1,14 @@
+import datetime as dt
 import html
 import re
 import tempfile
 import unittest
 from pathlib import Path
 
+from stuck_report.config import load_config
+from stuck_report.ingest import parse_export
+from stuck_report.policy import evaluate
+from stuck_report.render import build_hiring_manager_filenames, render_index
 from tests.cli_runner import REPO_ROOT, run_cli
 
 
@@ -206,6 +211,111 @@ class HtmlContractAcceptanceTests(unittest.TestCase):
                 )
             ]
             self.assertEqual(no_date_cells[5], "unknown")
+
+    def test_rendering_seam_escapes_values_and_reports_foreign_files(self):
+        as_of = dt.date(2026, 11, 30)
+        parsed = parse_export(
+            MESSY_FIXTURE.read_text(encoding="utf-8-sig"), as_of=as_of
+        )
+        config = load_config(REPO_ROOT / "config.json")
+        outcome = evaluate(parsed, config, as_of)
+        filenames = build_hiring_manager_filenames(outcome.hiring_manager_lists)
+
+        index_html = render_index(
+            outcome,
+            filenames,
+            foreign_files=['<foreign> & "x".txt'],
+        )
+
+        self.assertIn(GENERATOR_META, index_html)
+        self.assertIn("&lt;foreign&gt; &amp; &quot;x&quot;.txt", index_html)
+        self.assertNotIn("<foreign>", index_html)
+        self.assertIn("Éxc &lt;eption&gt; &amp; &quot;Quoted&quot;", index_html)
+        self.assertIn(
+            '<a href="r-d-manager-olaf.html">'
+            "R&amp;D &lt;Manager&gt; &quot;Ölaf&quot;</a>",
+            index_html,
+        )
+
+    def test_stale_tool_pages_are_removed_and_marker_text_in_foreign_html_is_safe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "out"
+            date_dir = out_dir / "2026-11-30"
+            date_dir.mkdir(parents=True)
+            stale_tool_page = date_dir / "old-manager.html"
+            stale_tool_page.write_text(
+                "<!DOCTYPE html><html><head>"
+                f"{GENERATOR_META}"
+                "</head><body>old</body></html>",
+                encoding="utf-8",
+            )
+            foreign_html = date_dir / "keep.html"
+            foreign_html.write_text(
+                "<!DOCTYPE html><html><head></head><body>"
+                "quotes: &lt;meta name=\"generator\" content=\"stuck-report\"&gt;"
+                "</body></html>",
+                encoding="utf-8",
+            )
+
+            result = run_cli(
+                [
+                    str(MESSY_FIXTURE),
+                    "--config",
+                    str(REPO_ROOT / "config.json"),
+                    "--out",
+                    str(out_dir),
+                    "--as-of",
+                    "2026-11-30",
+                ],
+                cwd=REPO_ROOT,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(stale_tool_page.exists())
+            self.assertTrue(foreign_html.is_file())
+            index_html = (date_dir / "index.html").read_text(encoding="utf-8")
+            self.assertRegex(
+                index_html,
+                r">Foreign files</th><td[^>]*>keep\.html</td>",
+            )
+
+            collision_out = Path(tmp) / "collision-out"
+            collision_dir = collision_out / "2026-11-30"
+            collision_dir.mkdir(parents=True)
+            foreign_index = collision_dir / "index.html"
+            foreign_index.write_text(
+                "<!DOCTYPE html><html><head></head><body>"
+                "meta text: <code>&lt;meta name=\"generator\" "
+                "content=\"stuck-report\"&gt;</code>"
+                "</body></html>",
+                encoding="utf-8",
+            )
+            result = run_cli(
+                [
+                    str(MESSY_FIXTURE),
+                    "--config",
+                    str(REPO_ROOT / "config.json"),
+                    "--out",
+                    str(collision_out),
+                    "--as-of",
+                    "2026-11-30",
+                ],
+                cwd=REPO_ROOT,
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(
+                foreign_index.read_text(encoding="utf-8"),
+                "<!DOCTYPE html><html><head></head><body>"
+                "meta text: <code>&lt;meta name=\"generator\" "
+                "content=\"stuck-report\"&gt;</code>"
+                "</body></html>",
+            )
+            self.assertEqual(
+                sorted(path.name for path in collision_dir.iterdir()),
+                ["index.html"],
+            )
 
 
 if __name__ == "__main__":

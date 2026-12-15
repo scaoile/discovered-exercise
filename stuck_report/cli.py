@@ -1,8 +1,9 @@
 import argparse
 import datetime as dt
+import re
 import sys
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import List, Optional, Sequence
 
 from .config import load_config
 from .dates import parse_iso_date
@@ -59,12 +60,14 @@ def _is_tool_created_html(path: Path) -> bool:
     if not path.is_file() or path.suffix.lower() != ".html":
         return False
     try:
-        return GENERATOR_META in path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         return False
+    head_match = re.search(r"<head\b[^>]*>(.*?)</head>", text, re.I | re.S)
+    return bool(head_match and GENERATOR_META in head_match.group(1))
 
 
-def _find_foreign_files(date_dir: Path) -> list:
+def _find_foreign_files(date_dir: Path) -> List[str]:
     if not date_dir.is_dir():
         return []
     return sorted(
@@ -92,7 +95,6 @@ def run(args) -> int:
     )
     date_dir = Path(args.out) / outcome.as_of.isoformat()
     foreign_files = _find_foreign_files(date_dir)
-    outcome.foreign_files = foreign_files
 
     hiring_manager_pages = {
         hiring_manager_filenames[hiring_manager_list.hiring_manager]: render_hiring_manager_page(
@@ -117,6 +119,12 @@ def run(args) -> int:
             )
 
     date_dir.mkdir(parents=True, exist_ok=True)
+    for existing in date_dir.iterdir():
+        if (
+            existing.name not in planned_outputs
+            and _is_tool_created_html(existing)
+        ):
+            existing.unlink()
 
     for filename, page_html in planned_outputs.items():
         (date_dir / filename).write_text(page_html, encoding="utf-8")
