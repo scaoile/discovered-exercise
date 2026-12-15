@@ -76,6 +76,22 @@ def build_multipart(file_bytes=None, filename="export.csv", as_of=None):
     return b"".join(chunks), f"multipart/form-data; boundary={BOUNDARY}"
 
 
+def post_generate(host, port, multipart_request):
+    body, content_type = multipart_request
+    return http_request(
+        host,
+        port,
+        "POST",
+        "/generate",
+        body=body,
+        headers={"Content-Type": content_type},
+    )
+
+
+def output_hrefs(html_text):
+    return sorted(set(re.findall(r'href="(/output/[^"]+)"', html_text)))
+
+
 def write_config(path, as_of_date="2026-11-30", stale_days=7):
     path.write_text(
         json.dumps(
@@ -799,6 +815,17 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                         "missing required header",
                     ),
                     (
+                        "no-header CSV with data",
+                        build_multipart(
+                            file_bytes=(
+                                "Alice Adams,alice@example.com,Plumber,"
+                                "Pat Manager,Assessment Completed,2026-11-29,80\n"
+                            ).encode("utf-8"),
+                            filename="no-header.csv",
+                        ),
+                        "missing required header",
+                    ),
+                    (
                         "duplicate header",
                         build_multipart(
                             file_bytes=(
@@ -819,7 +846,9 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                     ),
                     (
                         "missing upload",
-                        build_multipart(file_bytes=b"", filename=""),
+                        build_multipart(
+                            file_bytes=None, as_of="2026-11-30"
+                        ),
                         "choose a CSV Export file",
                     ),
                     (
@@ -840,15 +869,10 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                     ),
                 ]
 
-                for label, (request_body, content_type), expected_error in validation_cases:
+                for label, multipart_request, expected_error in validation_cases:
                     with self.subTest(case=label):
-                        status, _, response_html = http_request(
-                            host,
-                            port,
-                            "POST",
-                            "/generate",
-                            body=request_body,
-                            headers={"Content-Type": content_type},
+                        status, _, response_html = post_generate(
+                            host, port, multipart_request
                         )
                         self.assertEqual(status, 400, response_html)
                         self.assertIn(expected_error, response_html)
@@ -856,18 +880,14 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                         self.assertNotIn('href="/output/', response_html)
                         self.assertEqual(snapshot_tree(out_dir), before)
 
-                zero_body, zero_content_type = build_multipart(
-                    file_bytes=header.encode("utf-8"),
-                    filename="header-only.csv",
-                    as_of="2026-12-01",
-                )
-                zero_status, _, zero_html = http_request(
+                zero_status, _, zero_html = post_generate(
                     host,
                     port,
-                    "POST",
-                    "/generate",
-                    body=zero_body,
-                    headers={"Content-Type": zero_content_type},
+                    build_multipart(
+                        file_bytes=header.encode("utf-8"),
+                        filename="header-only.csv",
+                        as_of="2026-12-01",
+                    ),
                 )
                 self.assertEqual(zero_status, 200, zero_html)
                 self.assertIn("As-of Date: 2026-12-01", zero_html)
@@ -880,9 +900,7 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                     r">Hiring Manager pages generated</th><td[^>]*>0</td>",
                 )
                 self.assertEqual(
-                    sorted(
-                        set(re.findall(r'href="(/output/[^"]+)"', zero_html))
-                    ),
+                    output_hrefs(zero_html),
                     ["/output/2026-12-01/index.html"],
                 )
                 self.assertEqual(
@@ -898,16 +916,13 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                     zero_index_html, r">Rows read</th><td[^>]*>0</td>"
                 )
 
-                messy_body, messy_content_type = build_multipart(
-                    file_bytes=MESSY_EXPORT.read_bytes(), filename="messy.csv"
-                )
-                messy_status, _, messy_html = http_request(
+                messy_status, _, messy_html = post_generate(
                     host,
                     port,
-                    "POST",
-                    "/generate",
-                    body=messy_body,
-                    headers={"Content-Type": messy_content_type},
+                    build_multipart(
+                        file_bytes=MESSY_EXPORT.read_bytes(),
+                        filename="messy.csv",
+                    ),
                 )
                 self.assertEqual(messy_status, 200, messy_html)
                 self.assertIn("As-of Date: 2026-11-30", messy_html)
@@ -926,10 +941,10 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                         rf">{re.escape(label)}</th><td[^>]*>{count}</td>",
                     )
                 self.assertIn("Preferred Contact", messy_html)
+                self.assertIn("dana-wu.html", messy_html)
+                self.assertIn("notes.txt", messy_html)
                 self.assertEqual(
-                    sorted(
-                        set(re.findall(r'href="(/output/[^"]+)"', messy_html))
-                    ),
+                    output_hrefs(messy_html),
                     [
                         "/output/2026-11-30/index.html",
                         "/output/2026-11-30/pat-manager.html",
@@ -951,6 +966,8 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                 self.assertEqual(index_status, 200)
                 for heading in [
                     "Run Summary",
+                    "Dropped Exact Duplicates",
+                    "Conflicts",
                     "Exceptions: Missing Hiring Manager",
                     "Exceptions: Missing Status Date",
                     "Exceptions: Invalid or Ambiguous Status Date",
@@ -960,6 +977,9 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                 ]:
                     self.assertIn(f"<h2>{heading}</h2>", index_html)
                 self.assertIn("Alice Adams", index_html)
+                self.assertIn("Status/score mismatch", index_html)
+                self.assertIn("Missing Score", index_html)
+                self.assertIn("dana-wu.html", index_html)
 
                 manager_status, _, manager_html = http_request(
                     host, port, "GET", "/output/2026-11-30/pat-manager.html"
@@ -968,52 +988,79 @@ class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
                 self.assertIn("Stuck List: Pat Manager", manager_html)
 
                 write_config(config_path, as_of_date=None)
-                today = dt.date.today().isoformat()
-                local_status, _, local_html = http_request(
+                date_before = dt.date.today().isoformat()
+                default_status, _, default_html = http_request(
                     host, port, "GET", "/"
                 )
-                self.assertEqual(local_status, 200)
-                self.assertIn(f"Effective As-of Date: {today}", local_html)
-                local_body, local_content_type = build_multipart(
-                    file_bytes=header.encode("utf-8"),
-                    filename="header-only.csv",
+                date_after = dt.date.today().isoformat()
+                self.assertEqual(default_status, 200)
+                self.assertTrue(
+                    any(
+                        f"Effective As-of Date: {day}" in default_html
+                        for day in {date_before, date_after}
+                    )
                 )
-                local_post_status, _, local_post_html = http_request(
+                date_before = dt.date.today().isoformat()
+                default_post_status, _, default_post_html = post_generate(
                     host,
                     port,
-                    "POST",
-                    "/generate",
-                    body=local_body,
-                    headers={"Content-Type": local_content_type},
+                    build_multipart(
+                        file_bytes=header.encode("utf-8"),
+                        filename="header-only.csv",
+                    ),
                 )
-                self.assertEqual(local_post_status, 200, local_post_html)
-                self.assertIn(f"As-of Date: {today}", local_post_html)
+                date_after = dt.date.today().isoformat()
+                self.assertEqual(
+                    default_post_status, 200, default_post_html
+                )
+                match = re.search(
+                    r"As-of Date: (\d{4}-\d{2}-\d{2})", default_post_html
+                )
+                self.assertIsNotNone(match, default_post_html)
+                effective_day = match.group(1)
+                self.assertIn(effective_day, {date_before, date_after})
                 self.assertIn(
-                    f'href="/output/{today}/index.html"', local_post_html
+                    f'href="/output/{effective_day}/index.html"',
+                    default_post_html,
                 )
 
-            missing_config = tmp_path / "missing-config.json"
-            missing_out = tmp_path / "missing-out"
-            missing_body, missing_content_type = build_multipart(
+            sample_request = build_multipart(
                 file_bytes=SAMPLE_EXPORT.read_bytes(), filename="sample.csv"
             )
+            missing_config = tmp_path / "missing-config.json"
+            missing_out = tmp_path / "missing-out"
             with running_web_server(missing_config, missing_out) as (
                 host,
                 port,
             ):
-                missing_status, _, missing_html = http_request(
-                    host,
-                    port,
-                    "POST",
-                    "/generate",
-                    body=missing_body,
-                    headers={"Content-Type": missing_content_type},
+                missing_status, _, missing_html = post_generate(
+                    host, port, sample_request
                 )
             self.assertEqual(missing_status, 400, missing_html)
             self.assertIn("could not read config file", missing_html)
             self.assertNotIn("Traceback", missing_html)
             self.assertNotIn('href="/output/', missing_html)
             self.assertFalse(missing_out.exists())
+
+            bad_config = tmp_path / "bad-config.json"
+            bad_config.write_text("{not json", encoding="utf-8")
+            bad_out = tmp_path / "bad-out"
+            with running_web_server(bad_config, bad_out) as (host, port):
+                bad_home_status, _, bad_home_html = http_request(
+                    host, port, "GET", "/"
+                )
+                self.assertEqual(bad_home_status, 200)
+                self.assertIn("not valid JSON", bad_home_html)
+                self.assertNotIn("Traceback", bad_home_html)
+                self.assertNotIn('href="/output/', bad_home_html)
+                bad_status, _, bad_html = post_generate(
+                    host, port, sample_request
+                )
+            self.assertEqual(bad_status, 400, bad_html)
+            self.assertIn("not valid JSON", bad_html)
+            self.assertNotIn("Traceback", bad_html)
+            self.assertNotIn('href="/output/', bad_html)
+            self.assertFalse(bad_out.exists())
 
 
 class WebOutputServingTests(unittest.TestCase):
