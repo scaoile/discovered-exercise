@@ -4,7 +4,7 @@ import re
 import unicodedata
 from typing import Dict, List
 
-from .policy import EvaluationOutcome, StuckApplication
+from .policy import EvaluationOutcome, RowException, StuckApplication
 
 
 GENERATOR_MARKER = "stuck-report"
@@ -92,6 +92,36 @@ def _render_table(headers: List[str], rows: List[List[object]]) -> str:
     )
 
 
+def _render_exception_rows(exceptions: List[RowException]) -> str:
+    if not exceptions:
+        return "<p>None</p>"
+    return _render_table(
+        [
+            "Line",
+            "Candidate",
+            "Email",
+            "Job Title",
+            "Hiring Manager",
+            "Status",
+            "Status Date",
+            "Reason",
+        ],
+        [
+            [
+                exception.line_number,
+                exception.candidate_name,
+                exception.email,
+                exception.job_title,
+                exception.hiring_manager,
+                exception.status,
+                exception.status_date_raw,
+                exception.reason,
+            ]
+            for exception in exceptions
+        ],
+    )
+
+
 def render_hiring_manager_page(
     hiring_manager: str, applications: List[StuckApplication], as_of: dt.date
 ) -> str:
@@ -132,6 +162,19 @@ def render_index(
         ("Rows read", str(outcome.rows_read)),
         ("Exact Duplicates dropped", str(len(outcome.exact_duplicates))),
         ("Conflicts", str(len(outcome.conflicts))),
+        (
+            "Missing Hiring Manager Exceptions",
+            str(len(outcome.missing_hiring_managers)),
+        ),
+        (
+            "Missing Status Date Exceptions",
+            str(len(outcome.missing_status_dates)),
+        ),
+        (
+            "Invalid or Ambiguous Status Date Exceptions",
+            str(len(outcome.invalid_status_dates)),
+        ),
+        ("Unknown Status Exceptions", str(len(outcome.unknown_statuses))),
         ("Malformed Row Exceptions", str(len(outcome.malformed_rows))),
         ("Stuck Applications", str(len(outcome.stuck_applications))),
         (
@@ -278,6 +321,14 @@ def render_index(
         f"{duplicates_html}\n"
         "<h2>Conflicts</h2>\n"
         f"{conflicts_html}\n"
+        "<h2>Exceptions: Missing Hiring Manager</h2>\n"
+        f"{_render_exception_rows(outcome.missing_hiring_managers)}\n"
+        "<h2>Exceptions: Missing Status Date</h2>\n"
+        f"{_render_exception_rows(outcome.missing_status_dates)}\n"
+        "<h2>Exceptions: Invalid or Ambiguous Status Date</h2>\n"
+        f"{_render_exception_rows(outcome.invalid_status_dates)}\n"
+        "<h2>Exceptions: Unknown Status</h2>\n"
+        f"{_render_exception_rows(outcome.unknown_statuses)}\n"
         "<h2>Exceptions: Malformed Row</h2>\n"
         f"{malformed_html}\n"
         "<h2>Data Notes</h2>\n"

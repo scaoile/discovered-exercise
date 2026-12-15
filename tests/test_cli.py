@@ -224,11 +224,23 @@ class CliAcceptanceTests(unittest.TestCase):
             messy_index = (messy_dir / "index.html").read_text(encoding="utf-8")
             pat_html = (messy_dir / "pat-manager.html").read_text(encoding="utf-8")
             self.assertIn("Alice Adams", pat_html)
+            self.assertIn("Immediate No Date", pat_html)
+            self.assertIn(">unknown<", pat_html)
+            self.assertNotIn("Stale No Date", pat_html)
+            self.assertNotIn("Nora No Manager", pat_html)
+            self.assertNotIn("Unknown Stage", pat_html)
             self.assertNotIn("broken-row@example.com", pat_html)
             self.assertIn("Malformed", messy_index)
             self.assertIn("Line 26", messy_index)
             self.assertIn("expected 8 fields, found 6", messy_index)
             self.assertIn("broken-row@example.com", messy_index)
+            self.assertIn("Exceptions: Missing Hiring Manager", messy_index)
+            self.assertIn("Exceptions: Missing Status Date", messy_index)
+            self.assertIn("Exceptions: Invalid or Ambiguous Status Date", messy_index)
+            self.assertIn("Exceptions: Unknown Status", messy_index)
+            self.assertIn("Nora No Manager", messy_index)
+            self.assertIn("Stale No Date", messy_index)
+            self.assertIn("Unknown Stage", messy_index)
 
             for label, malformed_line in [
                 (
