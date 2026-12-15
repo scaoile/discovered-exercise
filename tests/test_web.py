@@ -586,14 +586,36 @@ class WebBoundaryHardeningAcceptanceTests(unittest.TestCase):
             self.assertEqual(opened_url.path, "/")
             self.assertFalse(out_dir.exists())
 
+            network_result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "stuck_report.web",
+                    "--config",
+                    str(config_path),
+                    "--out",
+                    str(out_dir),
+                    "--host",
+                    "0.0.0.0",
+                    "--no-browser",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(network_result.returncode, 0)
+            self.assertIn("--host", network_result.stderr)
+            self.assertNotIn("Traceback", network_result.stderr)
+            self.assertFalse(out_dir.exists())
+
             request_body, content_type = build_multipart(
                 file_bytes=export_bytes, filename="large-export.csv"
             )
             captured_stdout = io.StringIO()
             captured_stderr = io.StringIO()
-            start = time.perf_counter()
             with running_web_server(config_path, out_dir) as (host, port):
                 self.assertEqual(host, "127.0.0.1")
+                start = time.perf_counter()
                 with redirect_stdout(captured_stdout), redirect_stderr(
                     captured_stderr
                 ):
@@ -663,14 +685,13 @@ class WebBoundaryHardeningAcceptanceTests(unittest.TestCase):
                 output_hrefs = sorted(
                     set(re.findall(r'href="([^"]+)"', results_html))
                 )
+                expected_filenames = ["index.html"] + [
+                    f"manager-{index:02d}.html" for index in range(1, 11)
+                ]
                 expected_hrefs = sorted(
                     [
-                        f"/output/{large_export_fixture.AS_OF}/index.html",
-                        *[
-                            f"/output/{large_export_fixture.AS_OF}/"
-                            f"{manager.lower().replace(' ', '-')}.html"
-                            for manager in large_export_fixture.STUCK_HIRING_MANAGERS
-                        ],
+                        f"/output/{large_export_fixture.AS_OF}/{filename}"
+                        for filename in expected_filenames
                     ]
                     + ["/"]
                 )
@@ -681,9 +702,6 @@ class WebBoundaryHardeningAcceptanceTests(unittest.TestCase):
                     self.assertNotIn("large-export.csv", href)
 
                 date_dir = out_dir / large_export_fixture.AS_OF
-                expected_filenames = ["index.html"] + [
-                    f"manager-{index:02d}.html" for index in range(1, 11)
-                ]
                 self.assertEqual(
                     sorted(path.name for path in date_dir.iterdir()),
                     sorted(expected_filenames),
@@ -762,20 +780,21 @@ class WebBoundaryHardeningAcceptanceTests(unittest.TestCase):
                     "</head><body>secret-content</body></html>",
                     encoding="utf-8",
                 )
+                output_prefix = f"/output/{large_export_fixture.AS_OF}"
                 for blocked_path in [
-                    "/output/2026-11-30/missing.html",
-                    "/output/2026-11-30/foreign.html",
-                    "/output/2026-11-30/notes.txt",
-                    "/output/2026-11-30/sub/index.html",
-                    "/output/2026-11-30/",
-                    "/output/2026-11-30",
+                    f"{output_prefix}/missing.html",
+                    f"{output_prefix}/foreign.html",
+                    f"{output_prefix}/notes.txt",
+                    f"{output_prefix}/sub/index.html",
+                    f"{output_prefix}/",
+                    output_prefix,
                     "/output/",
                     "/output",
                     "/output/2026-13-40/index.html",
-                    "/output/2026-11-30/../secret.html",
-                    "/output/2026-11-30/%2e%2e/secret.html",
-                    "/output/2026-11-30/..%2fsecret.html",
-                    "/output/2026-11-30/..%5csecret.html",
+                    f"{output_prefix}/../secret.html",
+                    f"{output_prefix}/%2e%2e/secret.html",
+                    f"{output_prefix}/..%2fsecret.html",
+                    f"{output_prefix}/..%5csecret.html",
                     "/output/../../secret.html",
                     "/output/%2e%2e/secret.html",
                     "/secret.html",
