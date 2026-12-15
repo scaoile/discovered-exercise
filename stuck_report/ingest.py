@@ -35,10 +35,17 @@ class ExportRow:
     extra_values: Tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class MalformedRow:
+    line_number: int
+    reason: str
+
+
 @dataclass
 class ParsedExport:
     rows: List[ExportRow]
     extra_columns: List[str] = field(default_factory=list)
+    malformed_rows: List[MalformedRow] = field(default_factory=list)
 
 
 def _trim_header(value: str) -> str:
@@ -58,11 +65,13 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
     if not text.strip():
         raise ExportError("Export is empty: no CSV header row was found")
 
-    reader = csv.reader(io.StringIO(text))
+    reader = csv.reader(io.StringIO(text), strict=True)
     try:
         header = next(reader)
     except StopIteration:
         raise ExportError("Export is empty: no CSV header row was found") from None
+    except csv.Error as exc:
+        raise ExportError(f"Export header is not valid CSV: {exc}") from None
 
     if not any(cell.strip() for cell in header):
         raise ExportError("Export has no CSV header row")
@@ -112,19 +121,33 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
         extra_column_positions.append(index)
 
     rows: List[ExportRow] = []
+    malformed_rows: List[MalformedRow] = []
     while True:
         line_number = reader.line_num + 1
         try:
             raw_row = next(reader)
         except StopIteration:
             break
+        except csv.Error as exc:
+            malformed_rows.append(
+                MalformedRow(
+                    line_number=line_number,
+                    reason=f"unparseable CSV structure: {exc}",
+                )
+            )
+            continue
         if not raw_row:
             continue
         if len(raw_row) != len(header):
-            raise ExportError(
-                f"Malformed CSV row at line {line_number}: expected {len(header)} fields, "
-                f"found {len(raw_row)}"
+            malformed_rows.append(
+                MalformedRow(
+                    line_number=line_number,
+                    reason=(
+                        f"expected {len(header)} fields, found {len(raw_row)}"
+                    ),
+                )
             )
+            continue
 
         status_date_raw = raw_row[required_positions["Status Date"]]
         status_date = None
@@ -154,4 +177,8 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
             )
         )
 
-    return ParsedExport(rows=rows, extra_columns=extra_columns)
+    return ParsedExport(
+        rows=rows,
+        extra_columns=extra_columns,
+        malformed_rows=malformed_rows,
+    )

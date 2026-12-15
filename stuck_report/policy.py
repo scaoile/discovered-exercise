@@ -4,7 +4,7 @@ from typing import Dict, List, Optional, Tuple
 
 from .config import PolicyConfig
 from .errors import EvaluationError
-from .ingest import ExportRow, ParsedExport
+from .ingest import ExportRow, MalformedRow, ParsedExport
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,7 @@ class EvaluationOutcome:
     exact_duplicates: List[ExactDuplicateDrop] = field(default_factory=list)
     conflicts: List[ApplicationConflict] = field(default_factory=list)
     data_notes: List[DataNote] = field(default_factory=list)
+    malformed_rows: List[MalformedRow] = field(default_factory=list)
 
 
 def _sort_key(application: StuckApplication):
@@ -255,4 +256,5 @@ def evaluate(parsed: ParsedExport, config: PolicyConfig, as_of: dt.date) -> Eval
         exact_duplicates=exact_duplicates,
         conflicts=conflicts,
         data_notes=data_notes,
+        malformed_rows=list(parsed.malformed_rows),
     )

@@ -128,6 +128,7 @@ def render_index(
         ("Rows read", str(outcome.rows_read)),
         ("Exact Duplicates dropped", str(len(outcome.exact_duplicates))),
         ("Conflicts", str(len(outcome.conflicts))),
+        ("Malformed rows", str(len(outcome.malformed_rows))),
         ("Stuck Applications", str(len(outcome.stuck_applications))),
         (
             "Hiring Managers with Stuck Applications",
@@ -247,6 +248,14 @@ def render_index(
         "\n".join(conflict_tables) if conflict_tables else "<p>None</p>"
     )
 
+    malformed_items = "".join(
+        f"<li>Line {row.line_number}: {_escape(row.reason)}</li>"
+        for row in outcome.malformed_rows
+    )
+    malformed_html = (
+        f"<ul>{malformed_items}</ul>" if malformed_items else "<p>None</p>"
+    )
+
     body_html = (
         f'<h1 style="{HEADING_STYLE}">Office Manager Index</h1>\n'
         f'<p style="{PARAGRAPH_STYLE}">As-of Date: {_escape(outcome.as_of.isoformat())}</p>\n'
@@ -262,6 +271,8 @@ def render_index(
         f"{duplicates_html}\n"
         "<h2>Conflicts</h2>\n"
         f"{conflicts_html}\n"
+        "<h2>Malformed Rows</h2>\n"
+        f"{malformed_html}\n"
         "<h2>Data Notes</h2>\n"
         f"{data_notes_html}"
     )
