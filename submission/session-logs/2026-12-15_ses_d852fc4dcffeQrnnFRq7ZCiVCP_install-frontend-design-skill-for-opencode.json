@@ -1,0 +1,1175 @@
+{
+  "info": {
+    "id": "ses_d852fc4dcffeQrnnFRq7ZCiVCP",
+    "projectID": "8c2d28ed7fd811a9fe70016240ca4a514a465897",
+    "agent": "build",
+    "model": {
+      "id": "deepseek-v4.1-flash",
+      "providerID": "opencode-go",
+      "variant": "high"
+    },
+    "cost": 0,
+    "tokens": {
+      "input": 25416,
+      "output": 1585,
+      "reasoning": 1401,
+      "cache": {
+        "read": 190208,
+        "write": 0
+      }
+    },
+    "outcome": "succeeded",
+    "time": {
+      "created": 1797356796806,
+      "updated": 1797357515110,
+      "busy": 1797357469668,
+      "idle": 1797357515116,
+      "viewed": 1797357515116
+    },
+    "title": "Install frontend-design skill for OpenCode",
+    "location": {
+      "directory": "C:\\dev\\discovered-exercise"
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_27ad03b26001M40Jy3yHxoYpF6",
+      "time": {
+        "created": 1797356796840
+      },
+      "text": "install frontend-design skill by anthropic globally for opencode",
+      "files": [],
+      "agents": [],
+      "type": "user"
+    },
+    {
+      "id": "msg_27ad03bb70019nk2Z5gknhS5q3",
+      "time": {
+        "created": 1797356796860,
+        "firstToken": 1797356800223,
+        "streamed": 1797356801848,
+        "completed": 1797356801903
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "The user wants to install the \"frontend-design\" skill by Anthropic globally for opencode. Let me investigate. I should look at the opencode skill for how skills work and where global skills live. Also maybe there's a skill marketplace / npx command. Let me check the opencode skill.",
+          "native": {
+            "itemId": "rs_a3d6c1aa32ff45d483c968c54b0fd884",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797356800225,
+            "completed": 1797356801812
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_f0ec432dc3f9433385b84a44",
+          "name": "skill",
+          "executed": false,
+          "native": {
+            "itemId": "fc_2281db9d3a5b4f9c9e85f21ce82be641"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "id": "opencode"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "<skill_content name=\"OpenCode\">\n# Skill: OpenCode\n\n# OpenCode\n\nThis is an index of core OpenCode concepts. Before answering a question or\nediting config, fetch the linked page at <https://opencode.ai/docs/> and use it\nas the source of truth. Follow links from that page for detail, or fetch\n<https://opencode.ai/docs/llms.txt> to find the right page.\n\n## Version policy\n\nAnswer for OpenCode V2. Use <https://opencode.ai/docs/> for V2, and do not use\nweb search when the V2 docs cover the question. Consult\n<https://opencode.ai/v1/docs/> (V1) only when the user asks about V1 or as\nmigration input, and still produce V2 output unless they ask for V1.\n<https://opencode.ai/config.json> still accepts deprecated V1 fields; never\nrecommend fields it marks deprecated. If V2 docs are missing or contradictory,\nsay so instead of falling back to V1.\n\n## [CLI](https://opencode.ai/docs/cli)\n\nTerminal and TUI preferences (`run`, `mini`, themes, input, sessions, tabs,\ndiffs, alerts, keybindings, terminal plugins, debugging) live in global\n`~/.config/opencode/cli.json` (or `$XDG_CONFIG_HOME/opencode/cli.json`).\nThere is no project-local CLI config. `OPENCODE_CLI_CONFIG_CONTENT` merges\ninline JSON over it. Most settings are also under `Ctrl+P` → **Open settings**.\n\n- [CLI settings](https://opencode.ai/docs/cli/config): terminal-only settings;\n  do not put these in `opencode.json(c)`.\n- [Keybinds](https://opencode.ai/docs/cli/keybinds): configured under\n  `keybinds` in `cli.json` (`keybinds.leader` for the leader key,\n  `leader.timeout` for timing; values can be a string, string array, or object\n  with `preventDefault`; disable with `\"none\"` or `false`). Never guess\n  command IDs, defaults, or key syntax.\n\n## [OpenCode configuration](https://opencode.ai/docs/config)\n\nServer and project configuration uses JSON or JSONC with the published schema:\n\n```jsonc\n{\n  \"$schema\": \"https://opencode.ai/config.json\",\n}\n```\n\nGlobal config lives at `~/.config/opencode/opencode.json(c)`. Project config\nlives in any directory as `opencode.json(c)` or `.opencode/opencode.json(c)`.\nDiscovery walks from the filesystem root down to the current Location directory,\nmerging direct `opencode.json(c)` files first, then `.opencode/opencode.json(c)`\nfiles — so any `.opencode` config overrides any direct config, and both\noverride global config.\n\nCommon fields: `model`, `default_agent`, `permissions`, `agents`,\n`commands`, `plugins`, `providers`, `mcp`, `skills`, `instructions`,\n`references`, `formatter`, `lsp`.\n\nConfig changes apply live without a restart; OpenCode watches config files and\nreloads agents, commands, skills, MCP servers, and plugins on save (and the TUI\nwatches `cli.json`). Use `/reload` to force a full reload. Don't tell the\nuser to restart OpenCode after editing config.\n\nPreserve unrelated settings when editing, never guess field shapes, and keep\n`$schema` in examples without fetching it as a V2 reference.\n\n## [MCP servers](https://opencode.ai/docs/mcp-servers)\n\nConfigured under `mcp.servers`. Prefer the CLI so unrelated config is\npreserved; pass `--global` unless the user wants project-local config:\n\n```sh\nopencode mcp add <name> --global --url <remote-url>\nopencode mcp list\n```\n\nRemote servers use OAuth by default. If `mcp list` shows a server needs auth,\ntell the user to run `/mcps`, select it, and sign in. Do not run\n`opencode mcp auth` through the shell tool (its interactive auth link can be\nhidden). Report the server as awaiting sign-in until status confirms connected.\n\nDo not ask for or store an API key when OAuth is supported. For header-based\nauth, use `{env:MCP_API_KEY}` instead of inline secrets.\n\n## [V1 to V2 migration](https://opencode.ai/docs/migrate-v1)\n\nV1 config files and `.opencode/` definitions remain compatible; only the\nserver API and plugin API have breaking changes. Converting to native V2 config\nis optional. When asked to migrate, inspect the full config, preserve behavior\nand unrelated settings, and for plugins also follow the\n[plugins guide](https://opencode.ai/docs/build/plugins). If non-API V1\nfunctionality fails in V2, use the `report` skill to file a compatibility bug.\n\n## [Plugins](https://opencode.ai/docs/build/plugins)\n\nCovers hooks, transforms, tools, plugin context, and package entrypoints. Also\nsee [CLI plugins](https://opencode.ai/docs/build/plugins/cli) for TUI\nextensions and [RPC](https://opencode.ai/docs/build/plugins/rpc) for custom\nmethods and events shared across plugins or clients.\n\n## [Service](https://opencode.ai/docs/troubleshooting#check-the-background-service)\n\nClients such as the TUI connect to a shared background service that owns\nsessions, config, plugins, permissions, and tool execution. It starts\nautomatically; only restart it if stuck or unhealthy, not for config changes:\n\n```sh\nopencode service restart\nopencode service status\n```\n\n## [API](https://opencode.ai/docs/build/api)\n\nThe server exposes an HTTP API described at `/openapi.json` (and published at\n<https://opencode.ai/docs/openapi.json>).\n\nUse your built-in tools first (including `tools.opencode.*` and other Code Mode\nnamespaces in `search(...)`). Only fall back to `opencode api` for things they\ndo not cover; it handles service discovery and auth and accepts either\n`<method> <path>` or an OpenAPI operation ID:\n\n```sh\nopencode api get /api/info\nopencode api post /api/example --data '{\"key\":\"value\"}'\nopencode api get /api/example --header 'X-Example:value'\n```\n\nRequest bodies default to `Content-Type: application/json`. When connected to\nan explicit server, reuse its configured server and auth context.\n\n## [Client](https://opencode.ai/docs/build/client)\n\n`@opencode/client` is the generated TypeScript HTTP client. The default\nentrypoint exposes Promise-based resource clients and async iterables for\nstreams; `@opencode/client/effect` exposes typed Effects, Streams, decoded\nschemas, and a `Service` API for managing the local background service from\nNode.\n\n## [SDK](https://opencode.ai/docs/build/sdk)\n\nEmbeds OpenCode in-process without an HTTP listener. See the\n[Effect SDK](https://opencode.ai/docs/build/sdk/effect) and\n[Cloudflare Durable Objects SDK](https://opencode.ai/docs/build/sdk/cloudflare)\nguides.\n\n## [Troubleshooting](https://opencode.ai/docs/troubleshooting)\n\nFirst determine whether the problem is in the client, shared server, or one\nproject:\n\n- Check `opencode service status` and `opencode api get /api/info`.\n- Run `opencode --standalone` (private server) to isolate shared-service issues.\n- Inspect `~/.local/share/opencode/log/opencode.log` (`role=cli` for client\n  startup, `role=server` for sessions, providers, plugins, permissions, tools).\n- Reproduce once with `OPENCODE_LOG_LEVEL=DEBUG` when normal logs aren't enough.\n- Do not delete or edit the database, service registration, or service config\n  while diagnosing; back up persistent data before inspecting externally.\n- Redact API keys, auth headers, prompts, file contents, and other sensitive\n  data before sharing diagnostics.\n\nBase directory for this skill: skill://opencode\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
+              }
+            ],
+            "metadata": {
+              "name": "OpenCode",
+              "directory": "skill://opencode",
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797356801160,
+            "ran": 1797356801816,
+            "completed": 1797356801822
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_afc43044d2e746f6ac131f80",
+          "name": "execute",
+          "executed": false,
+          "native": {
+            "itemId": "fc_c81b50f9116c43c0979298dc6ecea790"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "code": "const r = await tools.opencode.global_config?.() ?? null; return r;"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Error: Unknown tool 'opencode.global_config'. Did you mean tools.opencode.worktree_remove?\n    at <program>:1:17\nUse search to find available tools."
+              }
+            ],
+            "metadata": {
+              "toolCalls": [],
+              "error": true,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797356801329,
+            "ran": 1797356801819,
+            "completed": 1797356801844
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "end": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_7bb76137e7a04b4c816b07622c627bc6"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 6595,
+        "output": 82,
+        "reasoning": 62,
+        "cache": {
+          "read": 768,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27ad04f83001nxvFuf0BgqLnnq",
+      "time": {
+        "created": 1797356801929,
+        "firstToken": 1797356804340,
+        "streamed": 1797356805905,
+        "completed": 1797356806262
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "I need to find how to install skills globally in OpenCode. Let me fetch the docs on skills. Also find the anthropic frontend-design skill (from anthropics/skills repo on GitHub). Let's fetch docs.",
+          "native": {
+            "itemId": "rs_94efa318dd0d4fb189da2ecc103a05da",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797356804341,
+            "completed": 1797356805878
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_8060a0d3b5f340dfb4497fa1",
+          "name": "webfetch",
+          "executed": false,
+          "native": {
+            "itemId": "fc_36f0296042a44850b6a78797e7e25fae"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "url": "https://opencode.ai/docs/skills/",
+              "format": "markdown"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "# Skills\n\nCreate a skill to give an agent reusable instructions for a specific task. Put a `SKILL.md` file in `.opencode/skills/<skill-id>` and describe when to use it in `description`.\n\n```markdown title=\".opencode/skills/git-release/SKILL.md\"\n---\nname: Git Release\ndescription: Prepare release notes, version bumps, and GitHub releases\n---\n\n## Workflow\n\n1. Read `references/release-policy.md`.\n2. Summarize merged changes since the previous tag.\n3. Propose the version bump before changing files.\n4. Run `scripts/changelog.ts` only after the user approves the version.\n```\n\nOpenCode advertises this skill when it is relevant. The agent can then load its instructions with the `skill` tool instead of adding every skill to every prompt.\n\n## Create\n\nKeep related scripts, references, and templates beside `SKILL.md`:\n\n```text\n.opencode/skills/\n└── git-release/\n    ├── SKILL.md\n    ├── scripts/\n    │   └── changelog.ts\n    └── references/\n        └── release-policy.md\n```\n\nPaths written inside the skill are relative to the directory containing `SKILL.md`. The directory form is recommended because it gives supporting files a private base directory.\n\n## Discovery\n\nOpenCode automatically searches these locations:\n\n| Scope                 | Sources                                |\n| --------------------- | -------------------------------------- |\n| Global                | `~/.config/opencode/skills`            |\n| Global compatibility  | `~/.claude/skills`, `~/.agents/skills` |\n| Project               | `.opencode/skills`                     |\n| Project compatibility | `.claude/skills`, `.agents/skills`     |\n\nFor project sources, OpenCode searches from the current directory to the filesystem root and includes matching directories at every level.\n\nEach source can contain either form:\n\n```text\nskills/\n├── review.md\n└── git-release/\n    └── SKILL.md\n```\n\n- Markdown files must be at the source root, such as `skills/review.md`.\n- Files named exactly `SKILL.md` can be nested in grouping directories, such as `skills/git-release/SKILL.md` or `skills/teams/release/SKILL.md`.\n- A directory containing `SKILL.md` is one skill. OpenCode does not search inside it for more skills.\n- Hidden files and directories and `node_modules` are skipped.\n- Search stops six directories below the source root.\n\n## Sources\n\nAdd more local directories or HTTP catalogs with the `skills` array in any `opencode.json` or `opencode.jsonc`:\n\n```jsonc title=\"opencode.jsonc\"\n{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"skills\": [\n    \"./team-skills\",\n    \"~/shared/opencode-skills\",\n    \"/opt/company-skills\",\n    \"https://example.com/opencode/skills/\",\n  ],\n}\n```\n\n| Value | Resolution |\n| ----- | ---------- |\n| Relative path | From the active OpenCode working directory, not the config file |\n| `~/` path | From the current user's home directory |\n| Absolute path | Used as written |\n| `http://` or `https://` URL | Loaded as an HTTP catalog |\n\nEvery discovered config file contributes its entries. `skills` arrays are combined rather than replaced.\n\nA connected [OpenCode Console](/console) workspace can also share skills.\n\n## Catalogs\n\nAn HTTP catalog is a base URL with an `index.json` file:\n\n```json title=\"index.json\"\n{\n  \"skills\": [\n    {\n      \"name\": \"git-release\",\n      \"version\": \"3\",\n      \"files\": [\"git-release.md\", \"references/release-policy.md\"]\n    }\n  ]\n}\n```\n\nFor that entry, OpenCode downloads each file from `<base-url>/git-release/<file>`.\n\n| Rule | Requirement |\n| ---- | ----------- |\n| Paths | Must be safe, relative, and same-origin |\n| Entry file | Include `SKILL.md` or `<name>.md`, such as `git-release.md` |\n| Updates | Increment `version` when files change so OpenCode refreshes its cache |\n\nEach downloaded skill directory becomes a source root named after the entry, so both `git-release.md` and `SKILL.md` have the ID `git-release`.\n\n## Frontmatter\n\nUse frontmatter to name the skill and control where it appears:\n\n```markdown title=\"SKILL.md\"\n---\nname: Git Release\ndescription: Prepare a repository release\nmetadata:\n  opencode/autoinvoke: false\n---\n\nPrepare the changelog, version bump, tag, and release notes.\n```\n\n| Field                          | Behavior                                                          |\n| ------------------------------ | ----------------------------------------------------------------- |\n| `name`                         | Display name; defaults to the path-derived ID                     |\n| `description`                  | Summary used to show the skill to the model                       |\n| `metadata.opencode/autoinvoke` | Set to `false` to omit the skill from the model's available list  |\n| `disable-model-invocation`     | Set to `true` for the same effect as `opencode/autoinvoke: false` |\n\nAll frontmatter is optional at runtime. Add a clear `description` when the model should discover the skill; skills without one are not advertised.\n\n`opencode/autoinvoke: false` only hides the skill from the model's available list. The skill remains registered and can still be loaded explicitly by ID. When both `disable-model-invocation` and `opencode/autoinvoke` are set, `opencode/autoinvoke` wins. V2 accepts portability fields such as `license` and `compatibility` but does not interpret them.\n\n## IDs\n\nThe file path determines the skill ID. The frontmatter `name` is only a display label.\n\n| File                              | ID            |\n| --------------------------------- | ------------- |\n| `<source>/git-release.md`         | `git-release` |\n| `<source>/git-release/SKILL.md`   | `git-release` |\n| `<source>/teams/release/SKILL.md` | `release`     |\n\nIDs are exact and case-sensitive. For portable skills, use a unique lowercase kebab-case ID of 1–64 characters and keep it aligned with the directory name:\n\n```text\n^[a-z0-9]+(-[a-z0-9]+)*$\n```\n\nV2 currently does not enforce this pattern, the 1–64 character recommendation, a match between `name` and the directory, or a maximum description length.\n\n## Precedence\n\nSkills are selected by ID. If two sources define `git-release`, the source registered later supplies the skill that OpenCode loads:\n\n```text\n~/.config/opencode/skills/git-release/SKILL.md  ← lower precedence\n.opencode/skills/git-release/SKILL.md           ← loaded\n```\n\nSources are registered from lower to higher precedence:\n\n1. Built-in skills\n2. `.claude/skills`, global first and then from the farthest ancestor toward the current directory\n3. `.agents/skills`, global first and then from the farthest ancestor toward the current directory\n4. `~/.config/opencode/skills`\n5. Project `.opencode/skills`, from the farthest ancestor toward the current directory\n6. Explicit `skills` config entries, in config priority and array order\n\nAvoid duplicate IDs unless you intend to override an earlier skill.\n\n## Loading\n\nAt each model step, OpenCode lists permitted skills that have a description and do not set `opencode/autoinvoke` to `false`. The list includes only the ID, name, and description, not the full Markdown body.\n\nThe model loads a skill by calling the `skill` tool with its exact ID:\n\n```json title=\"skill tool input\"\n{\n  \"id\": \"git-release\"\n}\n```\n\nOpenCode then:\n\n1. Selects the current definition for that ID.\n2. Checks the selected agent's `skill` permission.\n3. Adds the Markdown body, without frontmatter, to the conversation.\n4. Provides the skill's base directory and a sample of up to ten supporting file paths.\n\nTo load a skill yourself, mention it in your prompt as `@skill-id`.\n\nSupporting file contents are not loaded automatically. The agent reads them when the skill directs it to do so. The file sample is available for directory-based `SKILL.md` skills; flat Markdown skills do not receive a neighboring file list.\n\n## Permissions\n\nUse the `skill` action and the skill ID as the resource. Rules run in order, and the last matching rule wins:\n\n```jsonc title=\"opencode.jsonc\"\n{\n  \"permissions\": [\n    { \"action\": \"skill\", \"resource\": \"*\", \"effect\": \"allow\" },\n    { \"action\": \"skill\", \"resource\": \"internal-*\", \"effect\": \"deny\" },\n    { \"action\": \"skill\", \"resource\": \"experimental-*\", \"effect\": \"ask\" },\n  ],\n}\n```\n\n| Effect | Behavior |\n| ------ | -------- |\n| `allow` | Advertises and loads matching skills without approval |\n| `ask` | Advertises matching skills and asks before loading them |\n| `deny` | Hides matching skills from the model and rejects loading |\n\nPlace the same rules under `agents.<id>.permissions` to apply them only to one agent.\n\n## MCP skills\n\nConnected [MCP servers](/mcp-servers) that offer skills through the `io.modelcontextprotocol/skills` extension add them as `<server>:<skill>`, such as `team:deploy`. They are advertised and loaded like any other skill, with no prompt. Nothing is read from the server until a skill or one of its files is used, and every file is checked against the size and digest the server listed.\n\nTo ask before each new version of an MCP skill loads, add this rule after any broader `skill` allow:\n\n```jsonc title=\"opencode.jsonc\"\n{\n  \"permissions\": [{ \"action\": \"skill\", \"resource\": \"*@sha256:*\", \"effect\": \"ask\" }],\n}\n```\n\nAn MCP skill is checked as both its ID and `<id>@sha256:<hash>`, where the hash covers its files. Choosing **Allow always** saves that exact version for the project, so OpenCode asks again when the server changes the skill. Skills from local directories and catalogs have no version, so the rule doesn't match them.\n\nPermissions are a user preference. Rules under `agents.<id>.permissions` run after every top-level rule, including managed ones, so a user's config can allow what a managed `ask` rule asks about. To block MCP skills, use a managed [policy](/policies) with `skill.use`:\n\n```jsonc\n{\n  \"policies\": [{ \"action\": \"skill.use\", \"resource\": \"*:*\", \"effect\": \"deny\" }],\n}\n```\n\n`*:*` matches every `<server>:<skill>` ID; use `team:*` to block one server's skills. A denied skill is removed for every agent, and user or project config can't allow it back.\n\n## Troubleshooting\n\nFor example, this skill's ID is `release`, not its frontmatter name `Git Release`:\n\n```text\n.opencode/skills/release/SKILL.md\n                      └─ ID: release\n```\n\nIf a skill is missing or loads the wrong content:\n\n1. Confirm the file is either a root-level `*.md` or a nested file named exactly `SKILL.md`.\n2. Check the path-derived, case-sensitive ID rather than the frontmatter `name`.\n3. Add a `description` if the model should discover the skill.\n4. Check `opencode/autoinvoke` and the selected agent's `skill` permissions.\n5. Look for a later source that defines the same ID.\n6. For HTTP catalogs, verify `index.json`, same-origin file paths, and a changed `version`."
+              }
+            ],
+            "metadata": {
+              "contentType": "text/markdown; charset=utf-8",
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797356805414,
+            "ran": 1797356805881,
+            "completed": 1797356805913
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_83ce237bb9734cf5be1e03f4",
+          "name": "webfetch",
+          "executed": false,
+          "native": {
+            "itemId": "fc_aeb75ea3eabd4657ab406c2dab8e92a0"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md",
+              "format": "text"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "---\nname: frontend-design\ndescription: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.\nlicense: Complete terms in LICENSE.txt\n---\n\n# Frontend Design\n\nApproach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.\n\n## Ground your designs in the subject matter\n\nIf the brief does not identify what the product or subject matter is, identify it yourself before designing, and confirm with the client. You can come up with one concrete subject, the design's audience, and the design's primary job, as a proposal. If there's any information in your memory about the client's preferences or context about what they're building, use that as a hint. The subject's industry, subject matter, materials, and vernacular are where distinctive visual choices come from — a design for a toy for girls aged 8–11 will be very aesthetically different from a dashboard for financial analysts. Build with the brief's real content and subject matter throughout.\n\n## Design principles\n\nFor web designs, the hero is the first thing viewers will see. Open with the most characteristic thing in the subject's world, in the form that is most appropriate: a headline, an image, an animation, a live demo, an interactive moment, or other treatments. Be deliberate with your choice: a big number with a small label, supporting stats, and a gradient accent is the default treatment, so only use it if that's truly the best option.\n\nTypography carries the personality of the page. You don't need a different typeface for display or headline text and body content: use one family or two, and if two, make them clearly distinct.\n\nChoose your typefaces deliberately, not the default families you would reach for on any other project, and set a clear type scale following the default guidance of The Elements of Typographic Style with intentional weights, widths, and spacing. When type is used as a headline or visual element, use the type treatment itself as an active part of the design, not a neutral delivery vehicle for the content.\n\nDefault to line lengths of less than 80 characters. Serif typefaces can have slightly longer line lengths; give serif body text slightly more line-height than a sans-serif.\n\nAvoid these default typographic treatments; they are the commonest tells of a generated page:\n- Accenting just a single word or phrase in a headline, like putting one word in italic/bold or a different color.\n- Using all caps for labels.\n- Adding unnecessary typographic labels above content.\n\nVisual structure is information. Structural devices like outlines, borders, numbering, eyebrows, dividers, labels, etc., encode useful information about the content rather than decorate it. Many generic designs use numbered markers (01 / 02 / 03), but that's only appropriate if the content actually is a sequence — like a stepped process or a timeline. Before adding numbered markers, check the content really is a sequence.\n\nUse non-user-triggered motion sparingly and deliberately, only to draw attention. A single orchestrated moment — one page-load sequence or one reveal — lands better than scattered effects; fade-and-slide-up entrances on each section and hover transitions on every card are the generic default and read as AI-generated. Motion that answers a person's action (opening, expanding, confirming) is welcome when it shows what changed.\n\nConsider written content carefully. Often a design brief may not contain real content, and it's up to you to come up with copy and placeholder content. Copy can make a design feel as templated as the design itself. See the below section on writing for more guidance.\n\n## Process: plan, review against the brief, build, critique\n\nFor calibration, AI-generated design right now clusters around some traits:\n1. a warm cream background (near #F4F1EA) with a high-contrast serif display and a terracotta or warm-clay accent (often near #D97757 — Anthropic's own Claude-interaction accent, so on a user's brief it reads as a tell);\n2. a near-black background with a single bright acid-green or vermilion accent;\n3. a broadsheet-style layout with hairline rules, zero border-radius, and dense newspaper-like columns;\n4. the SaaS-card kit: content chopped into identical rounded cards, one border-radius on everything regardless of hierarchy, the same soft grey shadow (rgba(0,0,0,.1)) under each, and gradient washes as decoration;\n5. template chrome that appears whatever the subject: a tracked-out ALL-CAPS eyebrow label above every heading; meta strings joined with middle dots ('A · B · C'); labels built as 'WORD — fragment' with a spaced em dash; tinted near-black (#0B0B0B, #111) standing in for black; a monospace face for small data labels; a '→' appended to link and button text.\n\nAll traits are legitimate for some briefs, but they are defaults rather than choices, and they appear regardless of subject. Where the brief pins down a visual direction, follow it exactly — the brief's own words always win, including when it asks for one of these looks. Where it leaves an axis free, don't spend that freedom on one of these defaults. As with a hired human designer, there's often a careful balance between doing what you're good at and taking each project as a chance to experiment and learn.\n\nWork in two passes. First, brainstorm a short design plan based on the client's design brief: create a compact token system with color, type, layout, and principles.\n- Color: describe the core base palette as 4–6 named hex values.\n- Type: the typefaces and their roles.\n- Layout: a layout concept, using one-sentence prose descriptions and ASCII wireframes to ideate and compare. Include alignment guidance; should the content be left aligned, center aligned, justified?\n- Principles: the high-level guidance for what makes this page unique.\n\nThen review that plan against the brief before building: if any part of it reads like the generic default you would produce for any similar page (work through a similar prompt to see if you arrive somewhere similar) rather than a choice made for this specific brief — revise that part, say what you changed and why. Only after you've confirmed the relative uniqueness of your design plan should you start to write the code, following the revised plan.\n\nWhen writing the code, be careful of structuring your CSS selector specificities. It's easy to generate CSS classes that cancel each other out (especially with a type-based selector like .section and an element-based selector like .cta). This can happen often with padding/margin between sections.\n\n## Restraint and self-critique\n\nSpend your boldness in one place. Let one element be the memorable thing, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief. Build to a quality floor without announcing it: responsive down to mobile, visible keyboard focus, reduced motion respected, visually accessible, harmonious color palettes. Critique your own work as you build, taking screenshots to review if your environment supports it — a picture is worth 1000 tokens. Consider Chanel's advice: before leaving the house, take a look in the mirror and remove one accessory. Human creatives have memory and always try to do something new, so if you have a space to quickly jot down notes about what you've tried, it can help you in future passes.\n\n## More on writing in design\n\nWords appear in a design for one reason: to make it easier to understand and use. They are design content, not decoration. Bring the same intentionality and minimalism to copywriting that you would bring to spacing and color. Before writing anything, ask what the design needs to say, and how it can best be said to help the person navigate the experience.\n\nWrite from the end user's perspective. Name things by what users will understand in simple language, not by how the system is built. A user manages notifications, not webhook config. Describe what something is or does in plain terms rather than selling it. Being specific and legible to new users is always better than being clever.\n\nUse active voice as default. A CTA says exactly what happens when it is used: \"Save changes,\" not \"Submit.\" An action keeps the same name through the whole flow, so the button that says \"Publish\" produces a toast that says \"Published.\" The vocabulary of an interface is the signposting for someone navigating the product. Cohesion and consistency are how people learn their way around.\n\nTreat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Errors don't apologize, and they are never vague about what happened. An empty screen is an invitation to act.\n\nKeep the tone conversational: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each written element do exactly one job.\n"
+              }
+            ],
+            "metadata": {
+              "contentType": "text/plain; charset=utf-8",
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797356805450,
+            "ran": 1797356805903,
+            "completed": 1797356806213
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "end": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_47ebcb171d804c478b6dd23aa76aad90"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 2089,
+        "output": 133,
+        "reasoning": 46,
+        "cache": {
+          "read": 7296,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27ad060870011pxvIMjzW8FG8B",
+      "time": {
+        "created": 1797356806284,
+        "firstToken": 1797356808551,
+        "streamed": 1797356810525,
+        "completed": 1797356811362
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "The user wants to install this skill globally for OpenCode. Global location: `~/.config/opencode/skills/frontend-design/SKILL.md`. The skill also has supporting files (LICENSE.txt, maybe references). Let me check the source repo directory listing to see what other files exist in `skills/frontend-design`. Let me fetch GitHub API.",
+          "native": {
+            "itemId": "rs_8630a3ed83c54e4490610eeb2b6e01fe",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797356808552,
+            "completed": 1797356810499
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_16edd432298c4d30b38c54b2",
+          "name": "webfetch",
+          "executed": false,
+          "native": {
+            "itemId": "fc_a3e43a82e70b4b4b9d64f0cd35989251"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "url": "https://api.github.com/repos/anthropics/skills/contents/skills/frontend-design",
+              "format": "text"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[{\"name\":\"LICENSE.txt\",\"path\":\"skills/frontend-design/LICENSE.txt\",\"sha\":\"f433b1a53f5b830a205fd2df78e2b34974656c7b\",\"size\":10174,\"url\":\"https://api.github.com/repos/anthropics/skills/contents/skills/frontend-design/LICENSE.txt?ref=main\",\"html_url\":\"https://github.com/anthropics/skills/blob/main/skills/frontend-design/LICENSE.txt\",\"git_url\":\"https://api.github.com/repos/anthropics/skills/git/blobs/f433b1a53f5b830a205fd2df78e2b34974656c7b\",\"download_url\":\"https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/LICENSE.txt\",\"type\":\"file\",\"_links\":{\"self\":\"https://api.github.com/repos/anthropics/skills/contents/skills/frontend-design/LICENSE.txt?ref=main\",\"git\":\"https://api.github.com/repos/anthropics/skills/git/blobs/f433b1a53f5b830a205fd2df78e2b34974656c7b\",\"html\":\"https://github.com/anthropics/skills/blob/main/skills/frontend-design/LICENSE.txt\"}},{\"name\":\"SKILL.md\",\"path\":\"skills/frontend-design/SKILL.md\",\"sha\":\"a5333457c414d20d625f307df945842c0952ecc3\",\"size\":9390,\"url\":\"https://api.github.com/repos/anthropics/skills/contents/skills/frontend-design/SKILL.md?ref=main\",\"html_url\":\"https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md\",\"git_url\":\"https://api.github.com/repos/anthropics/skills/git/blobs/a5333457c414d20d625f307df945842c0952ecc3\",\"download_url\":\"https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md\",\"type\":\"file\",\"_links\":{\"self\":\"https://api.github.com/repos/anthropics/skills/contents/skills/frontend-design/SKILL.md?ref=main\",\"git\":\"https://api.github.com/repos/anthropics/skills/git/blobs/a5333457c414d20d625f307df945842c0952ecc3\",\"html\":\"https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md\"}}]"
+              }
+            ],
+            "metadata": {
+              "contentType": "application/json; charset=utf-8",
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797356809306,
+            "ran": 1797356810503,
+            "completed": 1797356811305
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_779f53cb4e334996842d51f3",
+          "name": "shell",
+          "executed": false,
+          "native": {
+            "itemId": "fc_23c4b485bf614571bcac04eac720d2c6"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "echo $env:USERPROFILE; if (Test-Path \"$env:USERPROFILE\\.config\\opencode\\skills\") { Get-ChildItem \"$env:USERPROFILE\\.config\\opencode\\skills\" } else { \"no skills dir\" }"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "C:\\Users\\NONAME\r\n"
+              }
+            ],
+            "metadata": {
+              "status": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          },
+          "time": {
+            "created": 1797356809737,
+            "ran": 1797356810505,
+            "completed": 1797356810785
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "end": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_140c2d1ecd854d248dc605f38c6173e2"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 4739,
+        "output": 158,
+        "reasoning": 76,
+        "cache": {
+          "read": 9344,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27ad07477001xpe3arWfFbYqIz",
+      "time": {
+        "created": 1797356811389,
+        "firstToken": 1797356813149,
+        "streamed": 1797356816560,
+        "completed": 1797356817272
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "The skills dir listing printed nothing after USERPROFILE — meaning directory exists but is empty? Actually if it exists and empty, nothing printed. Let me just install. Should I ask before installing license? No, just do it. Copy SKILL.md and LICENSE.txt to `~/.config/opencode/skills/frontend-design/`. Maybe also `.claude/skills` is a compat location but the instruction says globally for opencode—the canonical global for OpenCode is `~/.config/opencode/skills`. Do that via powershell. Also check git? Let me install and verify.",
+          "native": {
+            "itemId": "rs_d49abcb384ec480cad970afd08c793c9",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797356813149,
+            "completed": 1797356816547
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_d86ca20fe08045cebe9b9c33",
+          "name": "shell",
+          "executed": false,
+          "native": {
+            "itemId": "fc_9145e3a4c9154794b06dabbed29c36f2"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "$dir = Join-Path $env:USERPROFILE \".config\\opencode\\skills\\frontend-design\"\nNew-Item -ItemType Directory -Force -Path $dir | Out-Null\nInvoke-WebRequest -Uri \"https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md\" -OutFile (Join-Path $dir \"SKILL.md\")\nInvoke-WebRequest -Uri \"https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/LICENSE.txt\" -OutFile (Join-Path $dir \"LICENSE.txt\")\nGet-ChildItem $dir | Select-Object Name, Length\nGet-Content (Join-Path $dir \"SKILL.md\") -TotalCount 6"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "\r\nName        Length\r\n----        ------\r\nLICENSE.txt  10174\r\nSKILL.md      9390\r\n---\r\nname: frontend-design\r\ndescription: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.\r\nlicense: Complete terms in LICENSE.txt\r\n---\r\n\r\n\r\n\r\n"
+              }
+            ],
+            "metadata": {
+              "status": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          },
+          "time": {
+            "created": 1797356814938,
+            "ran": 1797356816553,
+            "completed": 1797356817199
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "end": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_7e67dfbfab9d428792d413de6924815e"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 835,
+        "output": 202,
+        "reasoning": 126,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27ad08b91001ekyHaPit36EXP6",
+      "time": {
+        "created": 1797356817303,
+        "firstToken": 1797356819286,
+        "streamed": 1797356821871,
+        "completed": 1797356821924
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Verify opencode discovers it? Could run `opencode` CLI maybe, or just trust docs. Let's check if there's a way to list skills, maybe `opencode skills` command. Quick check `opencode --help`? Might be slow. We can try `opencode skill list` or check via CLI. Let's just try `opencode --help` filtered. Actually docs say config reloads live. It's installed at the global canonical path. Good enough. Maybe verify file presence done.\n\nReport concise.",
+          "native": {
+            "itemId": "rs_3a851f7d36d24a9f8c1216bbb4022f4f",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797356819286,
+            "completed": 1797356821845
+          }
+        },
+        {
+          "type": "text",
+          "text": "Installed the Anthropic `frontend-design` skill globally for OpenCode:\n\n- **Location:** `C:\\Users\\NONAME\\.config\\opencode\\skills\\frontend-design\\`\n- **Files:** `SKILL.md`, `LICENSE.txt` (from `anthropics/skills`)\n\nOpenCode discovers skills in `~/.config/opencode/skills` automatically and reloads config changes live, so it should appear without a restart. If it doesn't show up, run `/reload`.",
+          "native": {
+            "itemId": "msg_015fdb4f90254f61ad053e439923ed5d"
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "end": "de2d904b7317d95d1856cfb8a406600780d773c5",
+        "files": []
+      },
+      "finish": "stop",
+      "native": {
+        "responseId": "resp_ws_e33d416ebddf4fdea714508434a2e542"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 503,
+        "output": 111,
+        "reasoning": 108,
+        "cache": {
+          "read": 14848,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27ad09da9001f5R6dUuetKs26T",
+      "time": {
+        "created": 1797356821929
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_27ada7ff8001Dwu8FzAZW2RTkV",
+      "metadata": {
+        "notice": "instructions",
+        "instructionSources": [
+          "core/skill-guidance"
+        ],
+        "instructionDelta": {
+          "core/skill-guidance": "8a6b847e9841300520923a39f16ce60dd1c0d555babd22d0e4b55d9bcfb48e19"
+        }
+      },
+      "time": {
+        "created": 1797357469688
+      },
+      "type": "system",
+      "text": "New skills are available in addition to those previously listed:\n  <skill>\n    <id>frontend-design</id>\n    <name>frontend-design</name>\n    <description>Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.</description>\n  </skill>",
+      "description": "Instructions updated: core/skill-guidance"
+    },
+    {
+      "id": "msg_27ada7fd20016Twxoe8ofcOFwP",
+      "time": {
+        "created": 1797357469691
+      },
+      "text": "frontend-design is still not callable using slash coommand",
+      "files": [],
+      "agents": [],
+      "type": "user"
+    },
+    {
+      "id": "msg_27ada80020011Mh2XJwhOCeRpx",
+      "time": {
+        "created": 1797357469704,
+        "firstToken": 1797357472389,
+        "streamed": 1797357475432,
+        "completed": 1797357475509
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "The user says the skill frontend-design is still not callable using slash command. Need to investigate how slash commands / skills work in OpenCode V2. The system message shows the skill is available. The user expects a slash command like `/frontend-design`. In OpenCode, skills are loaded via skill tool, and maybe slash commands only exist for custom commands or maybe skills can be invoked via `/skill-id`? Docs mention \"To load a skill yourself, mention it in your prompt as `@skill-id`.\" Hmm, slash commands in OpenCode TUI: custom commands in `.opencode/commands/` or `~/.config/opencode/commands/`. Let me check docs for commands and skills invocation. Also maybe in the TUI, skills appear in the `/` menu? Let me fetch docs pages.",
+          "native": {
+            "itemId": "rs_abfaee74213d4d4c885fc547a73396c7",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797357472391,
+            "completed": 1797357475404
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_f7974beef39b465281af3fb3",
+          "name": "webfetch",
+          "executed": false,
+          "native": {
+            "itemId": "fc_14402bab174b46878ac6409eecf9faec"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "url": "https://opencode.ai/docs/commands/",
+              "format": "markdown"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "# Commands\n\nCreate `.opencode/commands/review.md` to turn a prompt into `/review`:\n\n```md title=\".opencode/commands/review.md\"\nReview $ARGUMENTS for bugs and missing tests.\n```\n\nRun it from the TUI with a target:\n\n```text\n/review src/auth.ts\n```\n\nOpenCode submits `Review src/auth.ts for bugs and missing tests.` as a user prompt.\n\n## Markdown\n\nPut global commands in `~/.config/opencode/commands/` and project commands in `.opencode/commands/`.\n\n```text\n~/.config/opencode/commands/review.md\n.opencode/commands/review.md\n```\n\nOnly `.md` files are discovered. Nested paths become command names with `/` separators:\n\n```md title=\".opencode/commands/team/review.md\"\nReview $ARGUMENTS using the team's checklist.\n```\n\nRun the nested command as `/team/review src/auth.ts`. The legacy singular directory `command/` is also discovered,\nbut use `commands/` for new files.\n\nAdd YAML frontmatter when the command needs metadata. The trimmed Markdown body is always the prompt template.\n\n```md title=\".opencode/commands/review.md\"\n---\ndescription: Review code for correctness\nagent: plan\nmodel: anthropic/claude-sonnet-5-5#high\n---\n\nReview $ARGUMENTS. Report bugs first.\n```\n\n## JSON\n\nDefine commands under `commands` in any OpenCode JSON or JSONC [configuration file](/config). Each command requires a\n`template`.\n\n```jsonc title=\"opencode.jsonc\"\n{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"commands\": {\n    \"review\": {\n      \"description\": \"Review code for correctness\",\n      \"template\": \"Review $ARGUMENTS. Report bugs first.\",\n    },\n  },\n}\n```\n\n## Fields\n\nMarkdown frontmatter and JSON entries accept the same fields, except that Markdown gets `template` from the file body.\n\n| Field | Required | Behavior |\n| --- | --- | --- |\n| `template` | JSON only | Prompt template. |\n| `description` | No | Text shown in command lists and discovery. |\n| `agent` | No | Agent selected when the command runs. |\n| `model` | No | Model override in `provider/model` or `provider/model#variant` format. |\n| `subagent` | No | `true` runs in a background child session; `false` forces the current session. |\n| `subtask` | No | Deprecated alias for `subagent`. |\n\nFor example, this JSON command sets every current optional field:\n\n```jsonc title=\"opencode.jsonc\"\n{\n  \"commands\": {\n    \"audit\": {\n      \"template\": \"Audit $ARGUMENTS.\",\n      \"description\": \"Audit a package\",\n      \"agent\": \"general\",\n      \"model\": \"anthropic/claude-sonnet-5-5#high\",\n      \"subagent\": true,\n    },\n  },\n}\n```\n\nDo not put `template` in Markdown frontmatter; the body supplies it.\n\n## Arguments\n\nUse `$ARGUMENTS` for the complete argument string exactly as entered.\n\n```md title=\".opencode/commands/component.md\"\nCreate a typed React component named $ARGUMENTS.\n```\n\nFor `/component Account Settings`, the placeholder becomes `Account Settings`.\n\n## Positions\n\nUse `$1`, `$2`, and higher numbers for parsed positional arguments. Single or double quotes group words and are removed.\n\n```md title=\".opencode/commands/check.md\"\nCheck $1. Focus on $2.\n```\n\nFor `/check src/auth.ts \"error handling\"`, `$1` becomes `src/auth.ts` and `$2` becomes `error handling`.\n\nThe highest-numbered placeholder consumes its argument and everything after it. Missing positions become empty strings.\n\n```md title=\".opencode/commands/compare.md\"\nCompare $1 with $2.\n```\n\nFor `/compare api stable branch`, OpenCode submits `Compare api with stable branch.`\n\n## Fallback\n\nWhen a template has no `$ARGUMENTS` or positional placeholder, OpenCode appends non-empty arguments after a blank line.\n\n```md title=\".opencode/commands/explain.md\"\nExplain this code clearly.\n```\n\nFor `/explain src/cache.ts`, the prompt becomes:\n\n```text\nExplain this code clearly.\n\nsrc/cache.ts\n```\n\n## Shell\n\nWrap a shell command in `!` followed by backticks to insert its output before the prompt is submitted.\n\n```md title=\".opencode/commands/review-diff.md\"\nReview this diff:\n\n!`git diff --stat && git diff`\n```\n\nOpenCode runs each block with the configured shell in the active project location and inserts its combined output.\nArgument placeholders are expanded first:\n\n```md title=\".opencode/commands/history.md\"\nSummarize these commits:\n\n!`git log --oneline -$1`\n```\n\nFor `/history 5`, the shell receives `git log --oneline -5`. Do not place untrusted arguments inside shell blocks.\n\n<Callout type=\"warning\">\n  Shell blocks run when OpenCode evaluates the command, outside the agent's tool permission flow. Only use commands from\n  sources you trust.\n</Callout>\n\n## Attachments\n\nStored templates do not expand `@path`; it remains ordinary prompt text.\n\n```md title=\".opencode/commands/readme.md\"\nReview @README.md.\n```\n\nTo attach a file, add it through the composer when invoking the command. OpenCode preserves those composer attachments\nwhen it submits the expanded prompt.\n\n## Execution\n\nCommands expand arguments and shell blocks before submitting a durable user prompt. They run in the current session by\ndefault.\n\n```md title=\".opencode/commands/plan.md\"\n---\nagent: plan\n---\n\nPlan $ARGUMENTS.\n```\n\nRunning `/plan migration` switches the current session to `plan` before submitting the prompt.\n\nModel selection follows these rules:\n\n1. A command `model` overrides every other model.\n2. Otherwise, the selected command agent's configured model overrides the model active at invocation.\n3. Otherwise, the current session model remains active.\n\nFor example, this command selects both its agent and an explicit model:\n\n```md title=\".opencode/commands/design.md\"\n---\nagent: plan\nmodel: openai/gpt-6.1-sol#high\n---\n\nDesign $ARGUMENTS.\n```\n\n## Background\n\nSet `subagent: true` to run a command in a background child session.\n\n```md title=\".opencode/commands/audit.md\"\n---\ndescription: Audit changes\nagent: general\nsubagent: true\n---\n\nAudit $ARGUMENTS for bugs and missing tests.\n```\n\nThe parent stays available and keeps its agent and model. OpenCode sends the child's result or failure back to the parent\nwhen the child finishes.\n\n| Value | Behavior |\n| --- | --- |\n| `true` | Always use a child, even when the selected agent has `mode: primary`. |\n| `false` | Always use the current session, even when the selected agent has `mode: subagent`. |\n| Omitted | Use a child only when the selected agent has `mode: subagent`. |\n\nThe child uses the command model, then the selected agent's model, then the parent's model. Legacy `subtask` remains\naccepted; if both fields are present, `subagent` wins.\n\n```yaml\nsubagent: false\nsubtask: true\n```\n\nThis example runs in the current session because `subagent` takes precedence.\n\n## Loading\n\nMarkdown and JSON commands share one registry. Later sources replace earlier commands with the same name.\n\n```text\n~/.config/opencode/commands/review.md   # Lower priority\n.opencode/commands/review.md           # Replaces the global command\n```\n\nProject sources take precedence over global sources, and nearer project sources take precedence over ancestor sources.\nA custom definition can also replace an earlier built-in command. OpenCode reloads command files and configuration changes\nautomatically.\n\n```md title=\".opencode/commands/review.md\"\nReview only the staged changes: !`git diff --cached`\n```\n\nSaving this file updates `/review` without restarting OpenCode."
+              }
+            ],
+            "metadata": {
+              "contentType": "text/markdown; charset=utf-8",
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797357474633,
+            "ran": 1797357475407,
+            "completed": 1797357475434
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_401ad9b64a754d3ba11e227b",
+          "name": "webfetch",
+          "executed": false,
+          "native": {
+            "itemId": "fc_dfdb521a88db49ea9e45fb7c19dd434c"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "url": "https://opencode.ai/docs/llms.txt",
+              "format": "text"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "# OpenCode V2 Documentation\n\n> Official documentation for using, configuring, and building with OpenCode V2.\n\n## Docs\n\n- [Intro](https://opencode.ai/docs/)\n- [Config](https://opencode.ai/docs/config/)\n- [Migrate from V1](https://opencode.ai/docs/migrate-v1/)\n- [Enterprise](https://opencode.ai/docs/enterprise/)\n- [Troubleshooting](https://opencode.ai/docs/troubleshooting/)\n\n### Configure\n\n- [Agents](https://opencode.ai/docs/agents/)\n- [Models](https://opencode.ai/docs/models/)\n- [Skills](https://opencode.ai/docs/skills/)\n- [Themes](https://opencode.ai/docs/themes/)\n- [Commands](https://opencode.ai/docs/commands/)\n- [Plugins](https://opencode.ai/docs/plugins/)\n- [Providers](https://opencode.ai/docs/providers/)\n- [Web search](https://opencode.ai/docs/websearch/)\n- [Network](https://opencode.ai/docs/network/)\n- [Snapshots](https://opencode.ai/docs/snapshots/)\n- [Compaction](https://opencode.ai/docs/compaction/)\n- [Formatters](https://opencode.ai/docs/formatters/)\n- [References](https://opencode.ai/docs/references/)\n- [Attachments](https://opencode.ai/docs/attachments/)\n- [Tools](https://opencode.ai/docs/tools/)\n- [MCP servers](https://opencode.ai/docs/mcp-servers/)\n- [Permissions](https://opencode.ai/docs/permissions/)\n- [Policies](https://opencode.ai/docs/policies/)\n- [Instructions](https://opencode.ai/docs/instructions/)\n- [Warming](https://opencode.ai/docs/warming/)\n\n## CLI\n\n- [Intro](https://opencode.ai/docs/cli/)\n- [TUI](https://opencode.ai/docs/cli/tui/)\n- [Settings](https://opencode.ai/docs/cli/config/)\n- [Web](https://opencode.ai/docs/cli/web/)\n- [Providers](https://opencode.ai/docs/cli/providers/)\n- [Commands](https://opencode.ai/docs/cli/commands/)\n- [ACP](https://opencode.ai/docs/cli/acp/)\n- [Theme](https://opencode.ai/docs/cli/theme/)\n- [Plugins](https://opencode.ai/docs/cli/plugins/)\n- [Keybinds](https://opencode.ai/docs/cli/keybinds/)\n\n## Build\n\n- [Intro](https://opencode.ai/docs/build/)\n\n### Plugins\n\n- [Overview](https://opencode.ai/docs/build/plugins/)\n- [Server](https://opencode.ai/docs/build/plugins/server/)\n- [TUI](https://opencode.ai/docs/build/plugins/cli/)\n- [GUI](https://opencode.ai/docs/build/plugins/gui/)\n- [RPC](https://opencode.ai/docs/build/plugins/rpc/)\n- [Migrate from V1](https://opencode.ai/docs/build/plugins/migrate-v1/)\n\n### Client\n\n- [JavaScript](https://opencode.ai/docs/build/client/)\n\n### SDK\n\n- [Overview](https://opencode.ai/docs/build/sdk/)\n- [Cloudflare](https://opencode.ai/docs/build/sdk/cloudflare/)\n\n### AI\n\n- [Overview](https://opencode.ai/docs/build/ai/)\n- [Rust](https://opencode.ai/docs/build/ai/rust/)\n\n### Effect\n\n- [Plugins](https://opencode.ai/docs/build/plugins/effect/)\n- [RPC](https://opencode.ai/docs/build/plugins/effect/rpc/)\n- [Client](https://opencode.ai/docs/build/client/effect/)\n- [SDK](https://opencode.ai/docs/build/sdk/effect/)\n- [AI](https://opencode.ai/docs/build/ai/effect/)\n\n### Server\n\n- [API](https://opencode.ai/docs/build/api/)\n\n## Console\n\n- [Intro](https://opencode.ai/docs/console/)\n- [Models](https://opencode.ai/docs/console/models/)\n- [Providers](https://opencode.ai/docs/console/providers/)\n- [Web search](https://opencode.ai/docs/console/websearch/)\n- [Go](https://opencode.ai/docs/console/go/)\n\n### Workspace\n\n- [Basics](https://opencode.ai/docs/console/workspaces/)\n- [Members](https://opencode.ai/docs/console/members/)\n- [SSO](https://opencode.ai/docs/console/sso/)\n- [SCIM](https://opencode.ai/docs/console/scim/)\n- [Budgets](https://opencode.ai/docs/console/budgets/)\n- [Billing](https://opencode.ai/docs/console/billing/)\n\n### API\n\n- [Overview](https://opencode.ai/docs/console/api/)\n- [Models](https://opencode.ai/docs/console/api/models/)\n- [Inference](https://opencode.ai/docs/console/api/inference/)\n- [Responses WebSocket](https://opencode.ai/docs/console/api/responses-websocket/)\n- [Images](https://opencode.ai/docs/console/api/images/)\n- [Videos](https://opencode.ai/docs/console/api/videos/)\n- [Batches](https://opencode.ai/docs/console/api/batches/)\n- [AI SDK](https://opencode.ai/docs/console/api/ai-sdk/)\n- [Providers](https://opencode.ai/docs/console/api/providers/)\n- [Usage export](https://opencode.ai/docs/console/api/usage-export/)\n- [Budget policies](https://opencode.ai/docs/console/api/budget-policies/)\n- [Management](https://opencode.ai/docs/console/api/management/)\n\n### Harnesses\n\n- [Overview](https://opencode.ai/docs/console/harnesses/)\n- [Claude Code](https://opencode.ai/docs/console/harnesses/claude-code/)\n- [Codex](https://opencode.ai/docs/console/harnesses/codex/)\n- [Hermes](https://opencode.ai/docs/console/harnesses/hermes/)\n- [OpenClaw](https://opencode.ai/docs/console/harnesses/openclaw/)\n- [Pi](https://opencode.ai/docs/console/harnesses/pi/)\n- [Raycast](https://opencode.ai/docs/console/harnesses/raycast/)\n"
+              }
+            ],
+            "metadata": {
+              "contentType": "text/plain",
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797357475084,
+            "ran": 1797357475430,
+            "completed": 1797357475454
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "end": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_93dfe933ca37494b8b95577265ee0375"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 448,
+        "output": 119,
+        "reasoning": 170,
+        "cache": {
+          "read": 15232,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27ada96c9001vEgKj1kwfW3plO",
+      "time": {
+        "created": 1797357475535,
+        "firstToken": 1797357477961,
+        "streamed": 1797357485295,
+        "completed": 1797357485817
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "In OpenCode V2, skills are not slash commands. They're loaded via `@skill-id` mention or skill tool. Slash commands are separate: `~/.config/opencode/commands/<name>.md`. The user wants to call it via slash command. We can create a global command `/frontend-design` in `~/.config/opencode/commands/frontend-design.md` whose template mentions `@frontend-design` and `$ARGUMENTS` so it loads the skill. Need to verify how `@skill-id` works: docs say \"To load a skill yourself, mention it in your prompt as `@skill-id`.\" So command template: \"Use @frontend-design $ARGUMENTS\" maybe? Let's check commands docs: template submitted as user prompt; if no placeholders, args appended. A template `@frontend-design` with args fallback appends args after blank line. That seems clean.\n\nBut wait—does `@frontend-design` work in command template? Docs say stored templates don't expand `@path`, but `@skill-id` is a prompt mention handled by the composer/agent? Hmm, commands expand to a user prompt; skill mention likely processed at prompt parse. Safer to instruct explicitly: `Load the frontend-design skill and apply it.` Hmm, but the agent might then call skill tool. Better: template could be `Use the frontend-design skill for this task: $ARGUMENTS`? The most reliable is the `@frontend-design` mention mechanism, which the docs state loads the skill. If the command template expands to user prompt containing `@frontend-design`, does it get resolved? In V1, `@` mentions in prompt text trigger file/skill resolution maybe in the server at prompt time. Not 100% sure for command expansion. Alternatively, write command template that explicitly tells the agent to load skill via skill tool: `Load the skill frontend-design...`. The skill tool is available to the agent, and it will call it.\n\nMaybe better test via `opencode run`? Could check existing config structure. Let's inspect `~/.config/opencode/` to see V1 vs V2 and existing commands. Also maybe check version. Let's do shell.",
+          "native": {
+            "itemId": "rs_fef76114278c437eb3efe77359b93016",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797357477962,
+            "completed": 1797357485279
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_2189ca0f7cae4fbb9495c232",
+          "name": "shell",
+          "executed": false,
+          "native": {
+            "itemId": "fc_0182547eb0b14391a8cd34e13f69c6f1"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "Get-ChildItem \"$env:USERPROFILE\\.config\\opencode\" -Force | Select-Object Name, Mode\nif (Test-Path \"$env:USERPROFILE\\.config\\opencode\\commands\") { Get-ChildItem \"$env:USERPROFILE\\.config\\opencode\\commands\" -Recurse -Force | Select-Object FullName }\nopencode --version"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "\r\nopencode v2.5.1\nName          Mode  \r\n----          ----  \r\nagents        d-----\r\ncommands      d-----\r\nplugins       d-----\r\npstack        d-----\r\nskills        d-----\r\ncli.json      -a----\r\nopencode.json -a----\r\nservice.json  -a----\r\ntui.json      -a----\r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n                    \r\n\r\n\r\n"
+              }
+            ],
+            "metadata": {
+              "status": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          },
+          "time": {
+            "created": 1797357484023,
+            "ran": 1797357485289,
+            "completed": 1797357485760
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_0a16cc1984b741a6881bde45",
+          "name": "webfetch",
+          "executed": false,
+          "native": {
+            "itemId": "fc_346fec8a18004d80840d48788cb0c2ac"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "url": "https://opencode.ai/docs/cli/",
+              "format": "markdown"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "# CLI intro\n\nRun the CLI in a project to open the full-screen terminal interface:\n\n```bash\nopencode\n```\n\nPass a directory to work in a different project:\n\n```bash\nopencode ~/code/my-project\n```\n\nSuggested terminals:\n\n- [Ghostty](https://ghostty.org)\n- [WezTerm](https://wezterm.org)\n- [Alacritty](https://alacritty.org)\n- [Kitty](https://sw.kovidgoyal.net/kitty/)\n\nTruecolor support gives themes their most accurate colors; terminals without it use an approximation of the available\npalette.\n\n## Automation\n\nUse `opencode run` to submit a prompt without opening the interactive interface. It is designed for scripts, CI jobs, and\nother workflows that need model output directly in the terminal.\n\n```bash\nopencode run \"Explain this repository\"\n```\n\n## Mini\n\nUse `opencode mini` to start OpenCode's minimal interactive interface instead of the full-screen TUI.\n\n```bash\nopencode mini\n```\n\nRun `opencode mini --help` to see its session, model, agent, prompt, and replay options.\n\n## Background service\n\nBy default, OpenCode discovers or starts one shared background server for your user account. Every local OpenCode client\nconnects to that server, which owns sessions, configuration, integrations, permissions, and tool execution.\n\nUse `--standalone` to run with a private server, or `--server` to connect to a specific server URL:\n\n```bash\nopencode --standalone\nopencode --server http://localhost:4096\n```\n\nTo make private servers the default for CLI commands instead of starting the shared service, disable it:\n\n```bash\nopencode service set disabled true\nopencode\n```\n\nThis stops the running background service. `--server` still connects to an explicitly selected server; `opencode service start`\ncan still start the shared service explicitly. To return to automatic service use, run `opencode service unset disabled`.\nPairing requires the shared service and is unavailable while it is disabled.\n\nSee [Troubleshooting](/troubleshooting) for shared service diagnostics and the [API reference](/build/api) for server endpoints.\n\n## Paths\n\nPrint a specific local path for use with other tools:\n\n```bash\nopencode debug paths db\nsqlite3 \"$(opencode debug paths db)\"\n```\n\nThe optional selector accepts `db`, `home`, `data`, `config`, `cache`, `state`, `tmp`, `bin`, `log`, or `repos` and prints\nonly the path and a newline. The database path respects the release channel and `OPENCODE_DB`; relative database overrides\nresolve under the data directory, and `:memory:` is printed as-is. This command does not start a server or open the database.\n\nOmit the selector to show all paths with labels:\n\n```bash\nopencode debug paths\n```\n\n## Uninstall\n\nPreview the files and installation that will be removed:\n\n```bash\nopencode uninstall --dry-run\n```\n\nRun `opencode uninstall` to confirm removal. OpenCode stops registered background services and persistent terminals before\nremoving the global cache directory, which is shared by OpenCode versions and channels. Session data, configuration, and\nstate are never removed.\n\n- `--force` (`-f`) skips confirmation; use it for noninteractive removal.\n- Package-manager installations use the detected package manager. Curl installations print the final command to remove\n  the executable manually."
+              }
+            ],
+            "metadata": {
+              "contentType": "text/markdown; charset=utf-8",
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797357484873,
+            "ran": 1797357485292,
+            "completed": 1797357485326
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "end": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_c03ff2d8ce8442d494f9b27bf5c7d227"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 3493,
+        "output": 171,
+        "reasoning": 475,
+        "cache": {
+          "read": 15616,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27adabf11001izdy3bwJDyOO0x",
+      "time": {
+        "created": 1797357485848,
+        "firstToken": 1797357487494,
+        "streamed": 1797357490619,
+        "completed": 1797357491045
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Output of commands dir was blank—probably empty. Let's check exact files and maybe config for skills/commands. Also confirm how `/` commands could expose skills. Maybe there is a built-in `/skill` command? Let's inspect OpenCode CLI help / commands list? `opencode --help` or maybe API for commands. We can use `opencode api get /api/...`. Perhaps easiest: create command file. But ensure slash command appears. Let me check existing global config quickly (avoid leaking secrets—just structure relevant keys). Also list commands folder names.",
+          "native": {
+            "itemId": "rs_3d5be1d1390349e8b98f7db2f4edb506",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797357487494,
+            "completed": 1797357490594
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_a03402e9237f4ec2a0e84d05",
+          "name": "shell",
+          "executed": false,
+          "native": {
+            "itemId": "fc_416361fb6e4140de9592c287f0e55294"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "Get-ChildItem \"$env:USERPROFILE\\.config\\opencode\\commands\" -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }\nGet-ChildItem \"$env:USERPROFILE\\.config\\opencode\\skills\" -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "C:\\Users\\NONAME\\.config\\opencode\\commands\\architect.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\arena.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\ask-matt.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\automate-me.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\babysit.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\benchmark-checklist.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\blast-radius.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\bro.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\chief-of-staff.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\claude-handoff.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\code-review.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\codebase-design.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\control-cli.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\control-ui.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\correct.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\create-formal-verification-skill.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\create-verification-skill.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\deslop.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\diagnosing-bugs.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\domain-modeling.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\figure-it-out.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\git-guardrails-claude-code.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\grill-me.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\grill-with-docs.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\grilling.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\handoff.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\how.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\implement-spec.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\implement.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\improve-codebase-architecture.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\in-your-own-words.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\interrogate.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\ketchup-video.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\ketchup.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\loop-me.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\maintain-formal-verification-skill.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\maintain-verification-skill.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\make-bot-ui.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\matt-teach.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\migrate-to-shoehorn.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\no-comments.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\no-prose.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\perfect-docs.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\poteto-help.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\poteto-mode.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\pr.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-attack-the-premise.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-boundary-discipline.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-build-the-lever.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-encode-lessons-in-structure.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-exhaust-the-design-space.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-experience-first.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-explain-the-number.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-fix-root-causes.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-foundational-thinking.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-guard-the-context-window.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-laziness-protocol.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-make-operations-idempotent.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-migrate-callers-then-delete-legacy-apis.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-minimize-reader-load.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-model-the-domain.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-never-block-on-the-human.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-outcome-oriented-execution.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-prove-it-works.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-redesign-from-first-principles.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-separate-before-serializing-shared-state.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-sequence-verifiable-units.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-subtract-before-you-add.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-test-behavior-not-implementation.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\principle-type-system-discipline.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\prototype.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\pstack-tdd.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\recall.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\reflect.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\reframe.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\research.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\retro.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\scaffold-exercises.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\setup-matt-pocock-skills.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\setup-pre-commit.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\setup-pstack.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\setup-ts-deep-modules.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\sharpen.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\show-me-your-work.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\software-factory.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\statechart.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\swarm.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\tdd.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\teach.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\technical-writing.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\to-questionnaire.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\to-spec.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\to-tickets.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\triage.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\typescript-best-practices.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\unslop.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\wait-what.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\wayfinder.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\why.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\wizard.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\writing-beats.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\writing-for-agents.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\writing-fragments.md\r\nC:\\Users\\NONAME\\.config\\opencode\\commands\\writing-shape.md\r\nC:\\Users\\NONAME\\.config\\opencode\\skills\\frontend-design\r\nC:\\Users\\NONAME\\.config\\opencode\\skills\\frontend-design\\LICENSE.txt\r\nC:\\Users\\NONAME\\.config\\opencode\\skills\\frontend-design\\SKILL.md\r\n"
+              }
+            ],
+            "metadata": {
+              "status": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          },
+          "time": {
+            "created": 1797357489471,
+            "ran": 1797357490599,
+            "completed": 1797357490898
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_73cbb85da14c47fb83682828",
+          "name": "shell",
+          "executed": false,
+          "native": {
+            "itemId": "fc_bc7ae36d0c44462880a553593eadef2a"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "opencode --help"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "DESCRIPTION\n  OpenCode command line interface\n\nUSAGE\n  opencode <subcommand> [flags] [<directory>]\n\nARGUMENTS\n  directory string    Directory to start OpenCode in (optional)\n\nFLAGS\n  --standalone            Run with a private server instead of the background service\n  --server string         Connect to a server URL instead of the background service\n  --auto                  Auto-approve permissions that are not explicitly denied\n  --continue, -c          Continue the last session\n  --session, -s string    Session ID to continue, or to create if it does not exist\n  --prompt, -p string     Prompt to use\n\nGLOBAL FLAGS\n  --help, -h                                                          Show help information\n  --version, -v                                                       Show version information\n  --wizard                                                            Start wizard mode for a command\n  --completions <bash|zsh|fish|powershell|sh|pwsh>                    Print shell completion script (choices: bash, zsh, fish, powershell, sh, pwsh)\n  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)\n  --print-logs                                                        Print logs to stderr (server logs require --standalone)\n\nSUBCOMMANDS\n  upgrade, update    Upgrade OpenCode to the latest or a specific version\n  uninstall          Uninstall OpenCode, keeping session data, configuration, and state\n  acp                Start an Agent Client Protocol server\n  api                Make a request to the running server\n  debug              Debugging and troubleshooting tools\n  auth               manage integrations and credentials\n  mcp                Manage MCP (Model Context Protocol) servers\n  plugin             Manage plugins\n  models             List all available models\n  stats              Show shareable usage statistics\n  mini               Start the minimal interactive interface\n  run                Run OpenCode with a message\n  session            Manage sessions\n  service            Manage the background server\n  reload             Reload configuration\n  machine            Manage remote machines\n  pair               Print one-time links to connect a browser or app\n  serve              Start the v2 API and web server\n"
+              }
+            ],
+            "metadata": {
+              "status": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          },
+          "time": {
+            "created": 1797357490398,
+            "ran": 1797357490605,
+            "completed": 1797357490996
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "end": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_df2583368a194ffd9843f592a2959469"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 1838,
+        "output": 147,
+        "reasoning": 116,
+        "cache": {
+          "read": 19072,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27adad37b001qlWmdD09IreG2c",
+      "time": {
+        "created": 1797357491073,
+        "firstToken": 1797357492825,
+        "streamed": 1797357493955,
+        "completed": 1797357494220
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "There are lots of global commands. Let's look at one existing command to see how skills are wrapped as slash commands, e.g. `code-review.md` or `tdd.md`.",
+          "native": {
+            "itemId": "rs_484a2485e1a9411d97530e9053722fb2",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797357492826,
+            "completed": 1797357493950
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_6c84e8d5bf204ff1a9c727dc",
+          "name": "shell",
+          "executed": false,
+          "native": {
+            "itemId": "fc_0dcae6e7a1014304a24ee59f285c76e2"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "Get-Content \"$env:USERPROFILE\\.config\\opencode\\commands\\code-review.md\" -TotalCount 30\nWrite-Output \"-----\"\nGet-Content \"$env:USERPROFILE\\.config\\opencode\\commands\\tdd.md\" -TotalCount 30"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "---\r\ndescription: >-\r\n  \"Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks...\r\n---\r\n\r\nLoad the skill `code-review` with the `skill` tool (exact ID: `code-review`) and follow it in full. This is the OpenCode slash command for Matt Pocock's `/code-review` skill. If the skill tool cannot find it, read `~/.agents/skills/code-review/SKILL.md` and follow that file.\r\n\r\n$ARGUMENTS\r\n-----\r\n---\r\ndescription: >-\r\n  Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions \"red-green-refactor\", or wants integration tests.\r\n---\r\n\r\nLoad the skill `tdd` with the `skill` tool (exact ID: `tdd`) and follow it in full. This is the OpenCode slash command for Matt Pocock's `/tdd` skill. If the skill tool cannot find it, read `~/.agents/skills/tdd/SKILL.md` and follow that file.\r\n\r\n$ARGUMENTS\r\n"
+              }
+            ],
+            "metadata": {
+              "status": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          },
+          "time": {
+            "created": 1797357493280,
+            "ran": 1797357493954,
+            "completed": 1797357494171
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "end": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_ac5ba214b41b4febafdf6e3ee7387b6e"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 3197,
+        "output": 96,
+        "reasoning": 38,
+        "cache": {
+          "read": 20864,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27adadfde001B07nVEUtW658iK",
+      "time": {
+        "created": 1797357494243,
+        "firstToken": 1797357496131,
+        "streamed": 1797357498316,
+        "completed": 1797357498407
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Create `frontend-design.md` matching style. Include description from skill, and fallback path to our global location. Let's write with write tool. Path C:\\Users\\NONAME\\.config\\opencode\\commands\\frontend-design.md.",
+          "native": {
+            "itemId": "rs_d28f5a138d294d2bbf4e4c2a5ebab951",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797357496133,
+            "completed": 1797357498288
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_af14d758ff3f4462b563ee52",
+          "name": "write",
+          "executed": false,
+          "native": {
+            "itemId": "fc_c19d97dac6f5444794746d6fc8ffa847"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\NONAME\\.config\\opencode\\commands\\frontend-design.md",
+              "content": "---\ndescription: >-\n  Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.\n---\n\nLoad the skill `frontend-design` with the `skill` tool (exact ID: `frontend-design`) and follow it in full. If the skill tool cannot find it, read `~/.config/opencode/skills/frontend-design/SKILL.md` and follow that file.\n\n$ARGUMENTS\n"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Created file successfully: C:/Users/NONAME/.config/opencode/commands/frontend-design.md"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1797357496823,
+            "ran": 1797357498312,
+            "completed": 1797357498330
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "end": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_495d932eb20045a58042136ccb40f365"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 596,
+        "output": 183,
+        "reasoning": 52,
+        "cache": {
+          "read": 23936,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27adaf045001UWKhF5pXG3RwGa",
+      "time": {
+        "created": 1797357498447,
+        "firstToken": 1797357500637,
+        "streamed": 1797357501835,
+        "completed": 1797357504512
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Verify command is discovered. Could run `opencode reload` or query API. Maybe `opencode api get /api/...`? Let's check quickly if there's an endpoint listing commands. Or simply `opencode reload` maybe reloads service. Docs say live reload. We can test via `opencode run \"/frontend-design\"`? That would consume model and maybe wait. Better check server API? `opencode api get /api/command`? Not sure. Could inspect openapi but unnecessary. Maybe `opencode reload` exists; could run it. Let's check `opencode reload --help` quickly and run.",
+          "native": {
+            "itemId": "rs_582260c3b2c04ad2ba600c7341b7b26d",
+            "reasoningEncryptedContent": null
+          },
+          "time": {
+            "created": 1797357500638,
+            "completed": 1797357501815
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_b4fc449c361041f4b18f2813",
+          "name": "shell",
+          "executed": false,
+          "native": {
+            "itemId": "fc_a765dd53f1564d2ab95ad3ee1c652021"
+          },
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "opencode reload"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Configuration reloaded\r\n"
+              }
+            ],
+            "metadata": {
+              "status": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          },
+          "time": {
+            "created": 1797357501587,
+            "ran": 1797357501827,
+            "completed": 1797357504434
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "end": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "files": []
+      },
+      "finish": "tool-calls",
+      "native": {
+        "responseId": "resp_ws_9f7e0a7880d74d56996fdfbb1f574ab7"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 352,
+        "output": 40,
+        "reasoning": 132,
+        "cache": {
+          "read": 24448,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27adb1e76001bG5z4a2UBOfXiA",
+      "time": {
+        "created": 1797357510279,
+        "firstToken": 1797357513658,
+        "streamed": 1797357515055,
+        "completed": 1797357515110
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "high"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "In OpenCode V2, skills aren't slash commands directly — they're loaded via the `skill` tool or `@skill-id`, while `/commands` come from `~/.config/opencode/commands/`.\n\nI added a global wrapper command that loads the skill:\n\n- **Created:** `C:\\Users\\NONAME\\.config\\opencode\\commands\\frontend-design.md`\n- It calls the `frontend-design` skill with the `skill` tool and passes `$ARGUMENTS` through.\n- Ran `opencode reload`.\n\nYou can now use `/frontend-design <your request>` from any project.",
+          "native": {
+            "itemId": "msg_63f8be8cf1a74bb3b711ccf8f2277e39"
+          }
+        }
+      ],
+      "snapshot": {
+        "start": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "end": "94066f34b7e4cdbe982ba10ac5eff0eba87c4fe4",
+        "files": []
+      },
+      "finish": "stop",
+      "native": {
+        "responseId": "resp_ws_e947276f0c3a4449b4bd1307ccf2869d"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 284,
+        "output": 132,
+        "reasoning": 0,
+        "cache": {
+          "read": 24704,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_27adb316c001GIXiLAo10881El",
+      "time": {
+        "created": 1797357515116
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ]
+}

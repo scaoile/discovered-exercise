@@ -12,7 +12,7 @@ Run this one command from the repository root. The sample Export and shipped `co
 python -m stuck_report.web
 ```
 
-On Windows, if `python` is not on your `PATH`, use `py -m stuck_report.web` instead. On macOS or Linux, use `python3` if that is how Python 3 is installed.
+On Windows, you can also double-click `start_app.bat` in the repository folder. It changes to the repository folder, finds `py -3` or `python`, and runs the same `stuck_report.web` command. You can also run it from a terminal with optional web flags, for example `start_app.bat --no-browser --port 0`. If `python` is not on your `PATH`, use `py -m stuck_report.web` instead. On macOS or Linux, use `python3` if that is how Python 3 is installed.
 
 The command starts a local server bound only to `127.0.0.1`, prints `Stuck Report web app running at http://127.0.0.1:8000/`, and opens that address in your default browser. Keep the terminal open while you use the app; press `Ctrl+C` in the terminal to stop the server when finished. For a headless or automated launch on a free loopback port without opening a browser, run `python -m stuck_report.web --no-browser --port 0`.
 
@@ -276,6 +276,10 @@ For config, Export, As-of Date, and output-safety failures, the CLI prints `Erro
 | `Export is missing required header(s): ...` / `Export has duplicate required header(s): ...` | Web or CLI | Required columns are absent or duplicated. Fix the header names so each required header appears once. |
 | `Output file ... already exists and was not created by stuck_report; refusing to overwrite it` | Web validation view or CLI | A planned output filename is occupied by a foreign file. Move or rename your file, or choose a different `--out` folder. |
 | `An unexpected error occurred while generating the Stuck Lists.` | Web 500 page | An unexpected server error occurred; no traceback is shown. Restart the web app and retry, keeping your existing output files untouched. |
+
+## Submission package
+
+The final submission index is [`SUBMISSION.md`](SUBMISSION.md). It links the write-up, the definition of done and customer questions, captured evidence, raw agent session logs, and the setup and contact answers section. The write-up is in [`docs/submission-writeup.md`](docs/submission-writeup.md), and the captured evidence is in [`docs/submission-evidence.md`](docs/submission-evidence.md).
 
 ## Running the tests
 
