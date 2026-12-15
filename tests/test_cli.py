@@ -278,6 +278,196 @@ class CliAcceptanceTests(unittest.TestCase):
                         ),
                     )
 
+    def test_safe_regeneration_foreign_files_and_collision_abort(self):
+        header = (
+            "Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,"
+            "Assessment Score\n"
+        )
+
+        def write_export(path, rows):
+            path.write_text(header + "".join(rows), encoding="utf-8")
+
+        def run_export(export_path, out_dir, as_of="2026-11-30", config_path=None):
+            return run_cli(
+                [
+                    str(export_path),
+                    "--config",
+                    str(config_path or (REPO_ROOT / "config.json")),
+                    "--out",
+                    str(out_dir),
+                    "--as-of",
+                    as_of,
+                ],
+                cwd=REPO_ROOT,
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            first_export = tmp_path / "first.csv"
+            write_export(
+                first_export,
+                [
+                    "Alice Adams,alice@example.com,Plumber,Pat Manager,Assessment Completed,2026-11-29,80\n",
+                    "Bob Brown,bob@example.com,Electrician,Quinn Manager,Assessment Completed,2026-11-29,70\n",
+                ],
+            )
+            second_export = tmp_path / "second.csv"
+            write_export(
+                second_export,
+                [
+                    "Bob Brown,bob@example.com,Electrician,Quinn Manager,Assessment Completed,2026-11-29,70\n",
+                ],
+            )
+            out_dir = tmp_path / "out"
+            date_dir = out_dir / "2026-11-30"
+            date_dir.mkdir(parents=True)
+            foreign_file = date_dir / "office-notes.txt"
+            foreign_file.write_text("do not touch", encoding="utf-8")
+
+            first_result = run_export(first_export, out_dir)
+            self.assertEqual(first_result.returncode, 0, first_result.stderr)
+            self.assertTrue((date_dir / "index.html").is_file())
+            self.assertTrue((date_dir / "pat-manager.html").is_file())
+            self.assertTrue((date_dir / "quinn-manager.html").is_file())
+            self.assertEqual(foreign_file.read_text(encoding="utf-8"), "do not touch")
+            first_index = (date_dir / "index.html").read_text(encoding="utf-8")
+            self.assertRegex(
+                first_index, r">Foreign files</th><td[^>]*>office-notes\.txt</td>"
+            )
+
+            # A run for another As-of Date leaves the earlier folder untouched.
+            other_date_result = run_export(
+                second_export, out_dir, as_of="2026-12-01"
+            )
+            self.assertEqual(other_date_result.returncode, 0, other_date_result.stderr)
+            self.assertTrue((out_dir / "2026-12-01" / "index.html").is_file())
+            self.assertTrue((date_dir / "pat-manager.html").is_file())
+            self.assertEqual(foreign_file.read_text(encoding="utf-8"), "do not touch")
+            self.assertEqual(
+                (date_dir / "index.html").read_text(encoding="utf-8"), first_index
+            )
+
+            # Rerunning the same date removes stale tool-created manager pages.
+            second_result = run_export(second_export, out_dir)
+            self.assertEqual(second_result.returncode, 0, second_result.stderr)
+            self.assertFalse((date_dir / "pat-manager.html").exists())
+            self.assertTrue((date_dir / "quinn-manager.html").is_file())
+            self.assertEqual(foreign_file.read_text(encoding="utf-8"), "do not touch")
+            rerun_index = (date_dir / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("pat-manager.html", rerun_index)
+            self.assertNotIn(">Pat Manager<", rerun_index)
+            self.assertNotIn(
+                "Alice Adams",
+                (date_dir / "quinn-manager.html").read_text(encoding="utf-8"),
+            )
+            self.assertRegex(
+                rerun_index, r">Foreign files</th><td[^>]*>office-notes\.txt</td>"
+            )
+            self.assertEqual(
+                sorted(path.name for path in date_dir.iterdir()),
+                ["index.html", "office-notes.txt", "quinn-manager.html"],
+            )
+
+            # A foreign file occupying an index or manager filename aborts
+            # without deleting or writing anything.
+            pat_export = tmp_path / "pat.csv"
+            write_export(
+                pat_export,
+                [
+                    "Alice Adams,alice@example.com,Plumber,Pat Manager,Assessment Completed,2026-11-29,80\n",
+                ],
+            )
+            for collided_name in ["index.html", "pat-manager.html"]:
+                with self.subTest(collided_name=collided_name):
+                    collision_out = tmp_path / f"collision-{collided_name}"
+                    collision_dir = collision_out / "2026-11-30"
+                    collision_dir.mkdir(parents=True)
+                    foreign_target = collision_dir / collided_name
+                    foreign_target.write_text(
+                        "my own file", encoding="utf-8"
+                    )
+                    stale_tool_page = collision_dir / "old-manager.html"
+                    stale_tool_page.write_text(
+                        "<!DOCTYPE html><html><head>"
+                        f"{GENERATOR_META}"
+                        "</head><body>old</body></html>",
+                        encoding="utf-8",
+                    )
+                    before = {
+                        path.name: path.read_text(encoding="utf-8")
+                        for path in collision_dir.iterdir()
+                    }
+
+                    collision_result = run_export(pat_export, collision_out)
+
+                    self.assertNotEqual(collision_result.returncode, 0)
+                    self.assertNotIn("Traceback", collision_result.stderr)
+                    self.assertIn(collided_name, collision_result.stderr)
+                    self.assertEqual(
+                        {
+                            path.name: path.read_text(encoding="utf-8")
+                            for path in collision_dir.iterdir()
+                        },
+                        before,
+                    )
+
+            # Config, header, and As-of Date failures leave existing outputs
+            # untouched.
+            stable_out = tmp_path / "stable-out"
+            stable_dir = stable_out / "2026-11-30"
+            stable_dir.mkdir(parents=True)
+            (stable_dir / "index.html").write_text("existing index", encoding="utf-8")
+            (stable_dir / "existing-notes.txt").write_text("keep", encoding="utf-8")
+            before_stable = {
+                path.name: path.read_text(encoding="utf-8")
+                for path in stable_dir.iterdir()
+            }
+
+            bad_config = tmp_path / "bad-config.json"
+            bad_config.write_text("{not json", encoding="utf-8")
+            bad_header = tmp_path / "bad-header.csv"
+            bad_header.write_text(
+                "Candidate Name,Email\nAlice,alice@example.com\n", encoding="utf-8"
+            )
+            failure_cases = [
+                (
+                    "config",
+                    first_export,
+                    "2026-11-30",
+                    bad_config,
+                ),
+                (
+                    "header",
+                    bad_header,
+                    "2026-11-30",
+                    REPO_ROOT / "config.json",
+                ),
+                (
+                    "as-of",
+                    first_export,
+                    "not-a-date",
+                    REPO_ROOT / "config.json",
+                ),
+            ]
+            for label, export_path, as_of, config_path in failure_cases:
+                with self.subTest(failure=label):
+                    result = run_export(
+                        export_path,
+                        stable_out,
+                        as_of=as_of,
+                        config_path=config_path,
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertTrue(result.stderr.strip())
+                    self.assertEqual(
+                        {
+                            path.name: path.read_text(encoding="utf-8")
+                            for path in stable_dir.iterdir()
+                        },
+                        before_stable,
+                    )
+
     def test_non_string_stuck_kind_is_a_plain_english_config_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
