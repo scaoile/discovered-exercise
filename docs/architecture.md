@@ -6,7 +6,7 @@ Running architecture notes for the local stuck-candidates tool. The customer-fac
 
 The packaged tool is a Python 3.9+ standard-library application. Its core is split across configuration loading and validation, CSV ingestion, date parsing, policy evaluation, HTML rendering, the CLI, and the Python version guard. The CLI currently orchestrates those pieces directly: load config, resolve the As-of Date, read the Export, parse, evaluate, render, check output safety, write HTML, and print the summary.
 
-Generated Office Manager Index and Hiring Manager pages stay self-contained HTML with inline CSS and no JavaScript or external assets. Output regeneration recognizes tool-created pages by the existing generator marker, leaves foreign files untouched, reports them, and aborts on target-filename collisions.
+Generated Office Manager Index and Hiring Manager pages stay self-contained HTML with inline CSS and no external assets. The Index and web UI pages have no JavaScript. Each Hiring Manager page includes one inline script for the Copy Stuck List button. Output regeneration recognizes tool-created pages by the existing generator marker, leaves foreign files untouched, reports them, and aborts on target-filename collisions.
 
 ## Shared report-generation path
 
@@ -25,7 +25,7 @@ Proposed interface and runtime shape:
 - Primary command: `python -m stuck_report.web` (one command). Optional launch flags support non-default config/output paths, an explicit port, and browser suppression for automated tests; default behavior binds a loopback address, starts the server, and opens the browser.
 - Bind only to `127.0.0.1`; do not accept a network-wide host flag. No authentication, database, hosting, or external assets.
 - Use the standard library HTTP server and standard-library multipart form parsing; do not rely on the removed `cgi` module so Python 3.9 through 3.13+ works.
-- Server-render simple HTML pages with inline CSS and no JavaScript or external resources. Uploaded CSV handling stays in memory for the request; nothing is written except the generated report files.
+- Server-render simple web UI pages with inline CSS, no JavaScript, and no external resources. Uploaded CSV handling stays in memory for the request; nothing is written except the generated report files.
 - Use the default JSON policy config (`config.json`) with no browser-side policy editor. The home page shows the effective As-of Date (override if supplied, then configured `as_of_date`, then local run date) and an optional override field. Validation failures show plain-English errors without tracebacks and leave existing output untouched.
 
 ### Proposed routes

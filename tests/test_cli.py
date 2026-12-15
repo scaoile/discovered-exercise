@@ -141,15 +141,24 @@ class CliAcceptanceTests(unittest.TestCase):
             self.assertIn(">65<", quinn_html)
             self.assertNotIn("Eve Evans", quinn_html)
 
-            for page_html in [index_html, pat_html, quinn_html]:
+            for page_html, is_manager_page in [
+                (index_html, False),
+                (pat_html, True),
+                (quinn_html, True),
+            ]:
                 lowered = page_html.lower()
                 self.assertIn("<meta charset=\"utf-8\">", lowered)
-                self.assertNotIn("<script", lowered)
                 self.assertNotIn("<link", lowered)
                 self.assertNotIn("http://", lowered)
                 self.assertNotIn("https://", lowered)
                 self.assertNotIn(" src=", lowered)
                 self.assertIn("style=", lowered)
+                if is_manager_page:
+                    self.assertIn("<script>", lowered)
+                    self.assertIn('id="copy-stuck-list"', page_html)
+                    self.assertIn("navigator.clipboard", page_html)
+                else:
+                    self.assertNotIn("<script", lowered)
 
     def test_empty_header_only_and_malformed_row_exports(self):
         with tempfile.TemporaryDirectory() as tmp:

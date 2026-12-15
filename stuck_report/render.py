@@ -10,7 +10,9 @@ from .ui import (
     BODY_STYLE,
     CAPTION_STYLE,
     CELL_STYLE,
+    COPY_BUTTON_STYLE,
     COPY_HINT_STYLE,
+    COPY_STATUS_STYLE,
     DAYS_CELL_STYLE,
     DAYS_HEADER_STYLE,
     GROUP_HEADING_STYLE,
@@ -83,7 +85,62 @@ def build_hiring_manager_filenames(hiring_manager_lists) -> Dict[str, str]:
     return filenames
 
 
-def _page(title: str, body_html: str, include_print: bool = True) -> str:
+COPY_SCRIPT = """(function () {
+  var button = document.getElementById("copy-stuck-list");
+  var status = document.getElementById("copy-status");
+  var table = document.querySelector("table.work-order");
+  if (!button || !status || !table) {
+    return;
+  }
+  function setStatus(message) {
+    status.textContent = message;
+  }
+  function fallbackCopy() {
+    var selection = window.getSelection();
+    if (!selection) {
+      setStatus("Copy failed. Select the table and copy it.");
+      return;
+    }
+    var range = document.createRange();
+    range.selectNode(table);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    var copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (error) {
+      copied = false;
+    }
+    selection.removeAllRanges();
+    setStatus(copied ? "Copied the Stuck List table." : "Copy failed. Select the table and copy it.");
+  }
+  button.addEventListener("click", function () {
+    var html = table.outerHTML;
+    var text = table.innerText || table.textContent || "";
+    if (navigator.clipboard && window.ClipboardItem) {
+      var item = new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      });
+      navigator.clipboard.write([item]).then(function () {
+        setStatus("Copied the Stuck List table.");
+      }).catch(fallbackCopy);
+      return;
+    }
+    fallbackCopy();
+  });
+})();"""
+
+
+def _page(
+    title: str,
+    body_html: str,
+    include_print: bool = True,
+    include_copy_script: bool = False,
+) -> str:
+    script_html = (
+        f"<script>\n{COPY_SCRIPT}\n</script>\n" if include_copy_script else ""
+    )
     return (
         "<!DOCTYPE html>\n"
         '<html lang="en">\n'
@@ -96,6 +153,7 @@ def _page(title: str, body_html: str, include_print: bool = True) -> str:
         "</head>\n"
         f'<body style="{BODY_STYLE}">\n'
         f"{body_html}\n"
+        f"{script_html}"
         "</body>\n"
         "</html>\n"
     )
@@ -245,15 +303,22 @@ def render_hiring_manager_page(
         f'<h1 style="{H1_STYLE}">Stuck List: {_escape(hiring_manager)}</h1>\n'
         f'<p class="no-print" style="{COPY_HINT_STYLE}">'
         "Longest stuck first; applications with unknown days appear last. "
-        "Select the table and copy it into Gmail or Outlook — the inline "
-        "table styling keeps its borders and readable columns.</p>\n"
+        "Use Copy Stuck List to copy the table with its inline styling into "
+        "Gmail or Outlook.</p>\n"
+        f'<p class="no-print" style="margin: 12px 0 0;">'
+        f'<button type="button" id="copy-stuck-list" class="copy-button" '
+        f'style="{COPY_BUTTON_STYLE}">Copy Stuck List</button>'
+        f' <span id="copy-status" role="status" aria-live="polite" '
+        f'style="{COPY_STATUS_STYLE}"></span></p>\n'
         "</header>\n"
         "<main>\n"
         f"{table_region}\n"
         "</main>\n"
         "</div>"
     )
-    return _page(f"Stuck List - {hiring_manager}", body_html)
+    return _page(
+        f"Stuck List - {hiring_manager}", body_html, include_copy_script=True
+    )
 
 
 def render_index(

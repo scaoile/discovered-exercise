@@ -32,9 +32,9 @@ The same workflow was driven through real HTTP requests against a server launche
 [sample] Data Notes: 10
 [sample] Ignored extra columns: None
 [sample] links: /output/2026-11-30/dana-wu.html, /output/2026-11-30/index.html, /output/2026-11-30/mike-torres.html
-[sample] GET /output/2026-11-30/dana-wu.html -> 200; title=Stuck List - Dana Wu; marker=True; no_script=True
-[sample] GET /output/2026-11-30/index.html -> 200; title=Office Manager Index; marker=True; no_script=True
-[sample] GET /output/2026-11-30/mike-torres.html -> 200; title=Stuck List - Mike Torres; marker=True; no_script=True
+[sample] GET /output/2026-11-30/dana-wu.html -> 200; title=Stuck List - Dana Wu; marker=True; no_external=True; copy_button=True
+[sample] GET /output/2026-11-30/index.html -> 200; title=Office Manager Index; marker=True; no_external=True; copy_button=False
+[sample] GET /output/2026-11-30/mike-torres.html -> 200; title=Stuck List - Mike Torres; marker=True; no_external=True; copy_button=True
 ```
 
 ## Messy Export through the local web workflow
@@ -58,12 +58,24 @@ The messy Export `tests/fixtures/messy_export.csv` was uploaded through the same
 [messy] Data Notes: 4
 [messy] Ignored extra columns: Preferred Contact
 [messy] links: /output/2026-11-30/index.html, /output/2026-11-30/pat-manager.html, /output/2026-11-30/r-d-manager-olaf.html
-[messy] GET /output/2026-11-30/index.html -> 200; title=Office Manager Index; marker=True; no_script=True
-[messy] GET /output/2026-11-30/pat-manager.html -> 200; title=Stuck List - Pat Manager; marker=True; no_script=True
-[messy] GET /output/2026-11-30/r-d-manager-olaf.html -> 200; title=Stuck List - R&D <Manager> "Ölaf"; marker=True; no_script=True
+[messy] GET /output/2026-11-30/index.html -> 200; title=Office Manager Index; marker=True; no_external=True; copy_button=False
+[messy] GET /output/2026-11-30/pat-manager.html -> 200; title=Stuck List - Pat Manager; marker=True; no_external=True; copy_button=True
+[messy] GET /output/2026-11-30/r-d-manager-olaf.html -> 200; title=Stuck List - R&D <Manager> "Ölaf"; marker=True; no_external=True; copy_button=True
 ```
 
 The existing messy Export audit covers every brief case and records the expected counts and full suite run in [messy-export-evidence.md](messy-export-evidence.md).
+
+## Copy Stuck List button browser check
+
+The Copy Stuck List button was clicked with a real mouse event in Microsoft Edge on the generated Dana Wu page. The page exposed both rich HTML and plain text on the clipboard and logged no page errors.
+
+```text
+button text: Copy Stuck List
+status text: Copied the Stuck List table.
+clipboard types: text/plain, text/html
+clipboard text starts: Stuck Applications for Dana Wu, ordered longest stuck first; applications with unknown days appear last.
+page errors: 0
+```
 
 ## CLI fallback
 
@@ -127,11 +139,11 @@ python -m unittest discover -s tests -v
 Captured final output:
 
 ```text
-[large-export] 50000 rows completed with exit 0 in 1.02s
+[large-export] 50000 rows completed with exit 0 in 0.99s
 
-[web-large-export] 50000 rows uploaded and processed in 0.93s
+[web-large-export] 50000 rows uploaded and processed in 0.97s
 
-[web-large-export] 10000 rows uploaded and processed in 0.20s
+[web-large-export] 10000 rows uploaded and processed in 0.21s
 test_cli_golden_outputs_and_errors_unchanged_after_shared_generation_extraction (test_cli.CliAcceptanceTests.test_cli_golden_outputs_and_errors_unchanged_after_shared_generation_extraction) ... ok
 test_empty_header_only_and_malformed_row_exports (test_cli.CliAcceptanceTests.test_empty_header_only_and_malformed_row_exports) ... ok
 test_non_string_stuck_kind_is_a_plain_english_config_error (test_cli.CliAcceptanceTests.test_non_string_stuck_kind_is_a_plain_english_config_error) ... ok
@@ -188,7 +200,7 @@ test_blocking_validation_failures_return_400_without_traceback_or_output_changes
 test_invalid_config_shows_plain_error_on_home_and_generate_without_output (test_web.WebValidationTests.test_invalid_config_shows_plain_error_on_home_and_generate_without_output) ... ok
 
 ----------------------------------------------------------------------
-Ran 54 tests in 22.857s
+Ran 54 tests in 22.679s
 
 OK
 ```

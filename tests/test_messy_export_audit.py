@@ -143,16 +143,22 @@ def _assert_summary(test, index_html, expected):
     test.assertEqual(actual, {label: str(value) for label, value in expected.items()})
 
 
-def _assert_self_contained_pages(test, pages):
-    for page_html in pages:
-        _assert_self_contained(test, page_html)
+def _assert_self_contained_pages(test, index_html, manager_pages):
+    _assert_self_contained(test, index_html)
+    for page_html in manager_pages:
+        _assert_self_contained(test, page_html, allow_copy_script=True)
+        test.assertIn('id="copy-stuck-list"', page_html)
+        test.assertIn("navigator.clipboard", page_html)
 
 
-def _assert_self_contained(test, page_html):
+def _assert_self_contained(test, page_html, allow_copy_script=False):
     test.assertIn(GENERATOR_META, page_html)
     lowered = page_html.lower()
     test.assertIn('<meta charset="utf-8">', lowered)
-    test.assertNotIn("<script", lowered)
+    if allow_copy_script:
+        test.assertIn("<script>", lowered)
+    else:
+        test.assertNotIn("<script", lowered)
     test.assertNotIn("<link", lowered)
     test.assertNotIn("<img", lowered)
     test.assertNotIn(" src=", lowered)
@@ -204,7 +210,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 date_dir / "r-d-manager-olaf.html"
             ).read_text(encoding="utf-8")
             _assert_self_contained_pages(
-                self, [index_html, pat_html, escaped_manager_html]
+                self, index_html, [pat_html, escaped_manager_html]
             )
 
             self.assertIn("As-of Date: 2026-11-30", index_html)
@@ -780,7 +786,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
             index_html = (date_dir / "index.html").read_text(encoding="utf-8")
             dana_html = (date_dir / "dana-wu.html").read_text(encoding="utf-8")
             mike_html = (date_dir / "mike-torres.html").read_text(encoding="utf-8")
-            _assert_self_contained_pages(self, [index_html, dana_html, mike_html])
+            _assert_self_contained_pages(self, index_html, [dana_html, mike_html])
 
             self.assertIn("As-of Date: 2026-11-30", index_html)
             self.assertIn(

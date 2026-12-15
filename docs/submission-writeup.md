@@ -14,7 +14,7 @@ Candidate data stays on the Office Manager's machine. The server binds only to l
 
 ## Why HTML output
 
-V1 output is self-contained HTML with inline CSS, simple semantic tables, no JavaScript, and no external files or links. The Office Manager's workflow is to review data problems on the Index and paste each manager's table into Gmail or Outlook. A self-contained page opens offline in any browser, needs no installation, and keeps table borders, columns, and blank cells readable when copied into those clients. The trade-off is that HTML is not itself an email, so the Office Manager still copies one table per manager into a message. Mail-client-specific `.eml` drafts would add OS and client variability, and plain-text drafts would lose the table layout; both are deferred to future work.
+V1 output is self-contained HTML with inline CSS, simple semantic tables, and no external files or links. The Index and web app use no JavaScript. Each Hiring Manager page includes one small inline script for the Copy Stuck List button, which copies the formatted table for Gmail or Outlook. The Office Manager's workflow is to review data problems on the Index and paste each manager's table into an email. A self-contained page opens offline in any browser, needs no installation, and keeps table borders, columns, and blank cells readable when copied into those clients. The trade-off is that HTML is not itself an email, so the Office Manager still copies one table per manager into a message. Mail-client-specific `.eml` drafts would add OS and client variability, and plain-text drafts would lose the table layout; both are deferred to future work.
 
 ## Interview Scheduled stays stale-stuck
 

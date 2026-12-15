@@ -263,7 +263,12 @@ class WebGenerateAcceptanceTests(unittest.TestCase):
                         '<meta name="generator" content="stuck-report">', page_html
                     )
                     page_lowered = page_html.lower()
-                    self.assertNotIn("<script", page_lowered)
+                    if filename == "index.html":
+                        self.assertNotIn("<script", page_lowered)
+                    else:
+                        self.assertIn("<script>", page_lowered)
+                        self.assertIn('id="copy-stuck-list"', page_html)
+                        self.assertIn("navigator.clipboard", page_html)
                     self.assertNotIn("<link", page_lowered)
                     self.assertNotIn("http://", page_lowered)
                     self.assertNotIn("https://", page_lowered)
@@ -765,7 +770,11 @@ class WebBoundaryHardeningAcceptanceTests(unittest.TestCase):
                 for page_name, page_html in pages_to_check:
                     lowered = page_html.lower()
                     with self.subTest(page=page_name):
-                        self.assertNotIn("<script", lowered)
+                        if 'id="copy-stuck-list"' in page_html:
+                            self.assertIn("<script>", lowered)
+                            self.assertIn("navigator.clipboard", page_html)
+                        else:
+                            self.assertNotIn("<script", lowered)
                         self.assertNotIn("<link", lowered)
                         self.assertNotIn("http://", lowered)
                         self.assertNotIn("https://", lowered)
