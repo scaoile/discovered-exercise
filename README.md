@@ -12,7 +12,7 @@ Run this one command from the repository root. The sample Export and shipped `co
 python -m stuck_report.web
 ```
 
-On Windows, if `python` is not on your `PATH`, use `py -m stuck_report.web` instead. On macOS or Linux, use `python3` if that is how Python 3 is installed.
+On Windows, you can also double-click `start_app.bat` in the repository folder. It changes to the repository folder, finds `py -3` or `python`, and runs the same `stuck_report.web` command. You can also run it from a terminal with optional web flags, for example `start_app.bat --no-browser --port 0`. If `python` is not on your `PATH`, use `py -m stuck_report.web` instead. On macOS or Linux, use `python3` if that is how Python 3 is installed.
 
 The command starts a local server bound only to `127.0.0.1`, prints `Stuck Report web app running at http://127.0.0.1:8000/`, and opens that address in your default browser. Keep the terminal open while you use the app; press `Ctrl+C` in the terminal to stop the server when finished. For a headless or automated launch on a free loopback port without opening a browser, run `python -m stuck_report.web --no-browser --port 0`.
 
@@ -33,7 +33,7 @@ The effective As-of Date precedence in the web app is: the As-of Date override f
 3. On the upload page, choose the one CSV Export, confirm or override the As-of Date, and click **Generate**.
 4. Review the results view's Run Summary and links. Click **Open Office Manager Index**.
 5. On the Office Manager Index, review the Run Summary, Hiring Managers under "No stuck candidates this week", Exceptions, Conflicts, and Data Notes. Investigate or fix anything flagged; nothing is sent automatically and the input CSV is never changed.
-6. Open each Hiring Manager's Stuck List page from the Index (or the results view). Select the Stuck List table (or the whole page) in the browser, copy it, and paste it into a Gmail or Outlook message. The inline table styles keep borders, columns, and blank Assessment Score cells readable when pasted. The tool does not send email or create draft messages; one copy-paste per Hiring Manager is still required.
+6. Open each Hiring Manager's Stuck List page from the Index (or the results view). Click **Copy Stuck List** to copy the formatted table, then paste it into a Gmail or Outlook message. You can also select the table manually and copy it. The inline table styles keep borders, columns, and blank Assessment Score cells readable when pasted. The tool does not send email or create draft messages; one copy-paste per Hiring Manager is still required.
 
 ## CLI fallback
 
@@ -91,7 +91,7 @@ The web app is designed so candidate data stays on the Office Manager's machine:
 - The server binds only to loopback `127.0.0.1`. There is no hosting, network-wide bind flag, or remote access.
 - There is no authentication, database, upload persistence, temporary upload storage, or external network request. The uploaded CSV is processed in memory for that request; the only files written are the generated Index and Stuck List HTML files under the configured output date folder.
 - Request bodies and uploaded CSV content are not logged, and candidate data is not placed in URLs. Results links contain only the As-of Date and generated manager slug filenames.
-- The web UI and generated Index/Stuck List pages are self-contained HTML5 with inline CSS, no JavaScript, and no external stylesheets, fonts, images, scripts, or links. The pages display a `Local only` privacy cue.
+- The web UI and generated Index pages are self-contained HTML5 with inline CSS, no JavaScript, and no external stylesheets, fonts, images, scripts, or links. Each Stuck List page adds one small inline script for its Copy Stuck List button and has no external assets or links. The pages display a `Local only` privacy cue.
 - The output route serves only marked generated HTML strictly inside the configured date folder and returns 404 for anything else.
 
 ## Export format
@@ -219,7 +219,7 @@ output/
 
 **Stuck List pages** are generated only for Hiring Managers with at least one Stuck Application. Each page shows the Hiring Manager name, As-of Date, and a table with these columns: Candidate, Email, Job Title, Status, Stuck Reason, Days Stuck, Suggested Next Action, Assessment Score. Missing Assessment Score is an empty cell; missing/unusable dates show `unknown` days.
 
-Pages are self-contained HTML5 with UTF-8 encoding, inline CSS, simple semantic tables, no JavaScript, and no external stylesheets, fonts, images, scripts, or links. They open offline in any browser and paste cleanly into Gmail or Outlook. Every value from the Export is HTML-escaped. Filenames are deterministic lowercase slugs of the Hiring Manager name (with `-2`, `-3`, and so on for collisions). The web results view links to the same files through `/output/<YYYY-MM-DD>/<filename>.html`; the Index and Stuck List pages keep their relative links unchanged from the CLI output.
+Pages are self-contained HTML5 with UTF-8 encoding, inline CSS, simple semantic tables, and no external stylesheets, fonts, images, scripts, or links. The Index has no JavaScript. Each Stuck List page includes one inline script for the Copy Stuck List button, which copies the formatted table for Gmail or Outlook. Pages open offline in any browser and paste cleanly into Gmail or Outlook. Every value from the Export is HTML-escaped. Filenames are deterministic lowercase slugs of the Hiring Manager name (with `-2`, `-3`, and so on for collisions). The web results view links to the same files through `/output/<YYYY-MM-DD>/<filename>.html`; the Index and Stuck List pages keep their relative links unchanged from the CLI output.
 
 ### Rerunning and foreign files
 
@@ -276,6 +276,10 @@ For config, Export, As-of Date, and output-safety failures, the CLI prints `Erro
 | `Export is missing required header(s): ...` / `Export has duplicate required header(s): ...` | Web or CLI | Required columns are absent or duplicated. Fix the header names so each required header appears once. |
 | `Output file ... already exists and was not created by stuck_report; refusing to overwrite it` | Web validation view or CLI | A planned output filename is occupied by a foreign file. Move or rename your file, or choose a different `--out` folder. |
 | `An unexpected error occurred while generating the Stuck Lists.` | Web 500 page | An unexpected server error occurred; no traceback is shown. Restart the web app and retry, keeping your existing output files untouched. |
+
+## Submission package
+
+The final submission index is [`SUBMISSION.md`](SUBMISSION.md). It links the write-up, the definition of done and customer questions, captured evidence, raw agent session logs, and the setup and contact answers section. The write-up is in [`docs/submission-writeup.md`](docs/submission-writeup.md), and the captured evidence is in [`docs/submission-evidence.md`](docs/submission-evidence.md).
 
 ## Running the tests
 

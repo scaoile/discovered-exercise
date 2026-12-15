@@ -56,20 +56,29 @@ class HtmlContractAcceptanceTests(unittest.TestCase):
             pat_html = pat_path.read_text(encoding="utf-8")
             escaped_manager_html = escaped_manager_path.read_text(encoding="utf-8")
 
-            for page_html in [index_html, pat_html, escaped_manager_html]:
+            for page_html, is_manager_page in [
+                (index_html, False),
+                (pat_html, True),
+                (escaped_manager_html, True),
+            ]:
                 self.assertTrue(page_html.startswith("<!DOCTYPE html>"))
                 self.assertIn('<html lang="en">', page_html)
                 self.assertIn('<meta charset="utf-8">', page_html.lower())
                 self.assertIn(GENERATOR_META, page_html)
                 self.assertIn("style=", page_html)
                 lowered = page_html.lower()
-                self.assertNotIn("<script", lowered)
                 self.assertNotIn("<link", lowered)
                 self.assertNotIn("<img", lowered)
                 self.assertNotIn(" src=", lowered)
                 self.assertNotIn("http://", lowered)
                 self.assertNotIn("https://", lowered)
                 self.assertNotIn("javascript:", lowered)
+                if is_manager_page:
+                    self.assertIn("<script>", lowered)
+                    self.assertIn('id="copy-stuck-list"', page_html)
+                    self.assertIn("navigator.clipboard", page_html)
+                else:
+                    self.assertNotIn("<script", lowered)
 
             self.assertIn("As-of Date: 2026-11-30", index_html)
             for heading in [

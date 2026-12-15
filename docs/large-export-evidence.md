@@ -62,7 +62,7 @@ The acceptance test builds the same deterministic 50,000-row Export fixture from
 
 - Loopback-only binding on `127.0.0.1`, rejection of the network-wide `--host` option, and one-command browser-open behavior via `stuck_report.web.main`.
 - Successful HTTP 200 results view with the expected Run Summary counts, Index link, and links to all 10 Hiring Manager pages.
-- Every result link resolves over HTTP to the actual generated HTML file with the generator marker and contains no JavaScript or external assets; expected counts are asserted on the results view and `index.html`.
+- Every result link resolves over HTTP to the actual generated HTML file with the generator marker and contains no external assets. The web UI and Index have no JavaScript; Hiring Manager pages include the Copy Stuck List inline script. Expected counts are asserted on the results view and `index.html`.
 - Static output containment rejects missing/foreign/traversal/directory requests with 404 and without leaking file contents.
 - No candidate data appears in result URLs, the results/summary response, or captured server output; the uploaded CSV is not persisted to disk.
 - Elapsed wall-clock timing around the upload/generation HTTP request is printed as non-brittle evidence.

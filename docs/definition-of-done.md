@@ -19,7 +19,7 @@ Running definition for the weekly stuck-candidates tool. It holds the questions 
 
 V1 output is self-contained HTML:
 
-- One HTML file per Hiring Manager, containing inline CSS, simple tables, and no JavaScript or external files, so the Office Manager can open it in a browser and copy-paste the list into Gmail or Outlook with readable formatting intact.
+- One HTML file per Hiring Manager, containing inline CSS, simple tables, a Copy Stuck List button with one small inline script, and no external files, so the Office Manager can open it in a browser and copy-paste the list into Gmail or Outlook with readable formatting intact.
 - One `index.html` for the Office Manager, linking to each Hiring Manager page and showing the Run Summary and Exceptions: dropped Exact Duplicates, Conflicts, ambiguous dates, unknown statuses, rows with no Hiring Manager, missing Status Dates, ignored extra columns, and status/score data notes.
 
 HTML is the main output because the Office Manager's job is to review data problems and paste each manager's list into an email. A self-contained page opens offline in any browser, needs no installation, and keeps a readable table structure when copied into Gmail or Outlook. Email-client-specific `.eml` drafts add OS/mail-client variability, while separate plain-text drafts lose the tabular presentation and still require copy-paste. The trade-off is that HTML is not itself an email: the Office Manager still copies each manager table into a message. Plain-text email drafts are deferred to the "what I would build next" write-up, not built in v1.
@@ -55,7 +55,7 @@ The primary interface is now a local web app; the CLI remains a supported intern
 15. **Unknown Statuses go to the Office Manager's Exception list**, never guessed into a stuck category.
 16. **Suggested Next Actions are written for the Hiring Manager** receiving the Stuck List.
 17. **No manager-to-email mapping was supplied.** Manager names come from the Export; email addressing is not assumed unless a mapping is added later.
-18. **V1 produces self-contained HTML.** One HTML file per Hiring Manager (inline CSS, simple tables, no JavaScript, no external files) plus one `index.html` for the Office Manager containing links to manager pages, the Run Summary, and the Exceptions list. Plain-text output is not built in v1; list it under next steps in the write-up.
+18. **V1 produces self-contained HTML.** One HTML file per Hiring Manager (inline CSS, simple tables, one inline Copy Stuck List script, no external files) plus one `index.html` for the Office Manager containing links to manager pages, the Run Summary, and the Exceptions list. The Index and web UI pages have no JavaScript. Plain-text output is not built in v1; list it under next steps in the write-up.
 19. **Hiring Manager tables show** Candidate, Email, Job Title, Status, why stuck, days stuck (or "unknown"), Suggested Next Action, and Assessment Score (blank when missing). Rows are sorted longest stuck first as specified in decision 29.
 20. **Assessment Score is displayed in the Hiring Manager table**, left blank when missing, even though it never changes Status or stuck eligibility.
 21. **Office Manager-facing Exceptions cover** dropped Exact Duplicates, Conflicts, ambiguous dates, unknown statuses, rows with no Hiring Manager, missing Status Dates, ignored extra columns, and status/score data notes. They stay out of the manager-facing tables.

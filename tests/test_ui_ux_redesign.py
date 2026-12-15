@@ -40,13 +40,16 @@ MANAGER_COLUMNS = [
 ]
 
 
-def assert_self_contained(test, page_html):
+def assert_self_contained(test, page_html, allow_copy_script=False):
     lowered = page_html.lower()
     test.assertIn("<!DOCTYPE html>", page_html[:80])
     test.assertIn('lang="en"', lowered)
     test.assertIn('<meta charset="utf-8">', lowered)
     test.assertIn("style=", lowered)
-    test.assertNotIn("<script", lowered)
+    if allow_copy_script:
+        test.assertIn("<script>", lowered)
+    else:
+        test.assertNotIn("<script", lowered)
     test.assertNotIn("<link", lowered)
     test.assertNotIn("<img", lowered)
     test.assertNotIn(" src=", lowered)
@@ -203,7 +206,12 @@ class UiUxRedesignAcceptanceTests(unittest.TestCase):
                     host, port, "GET", f"/output/{AS_OF}/pat-manager.html"
                 )
                 self.assertEqual(manager_status, 200)
-                assert_self_contained(self, manager_html)
+                assert_self_contained(self, manager_html, allow_copy_script=True)
+                self.assertIn('id="copy-stuck-list"', manager_html)
+                self.assertIn("Copy Stuck List", manager_html)
+                self.assertIn('role="status"', manager_html)
+                self.assertIn('aria-live="polite"', manager_html)
+                self.assertIn("navigator.clipboard", manager_html)
                 self.assertIn("Stuck List: Pat Manager", manager_html)
                 self.assertIn(f"As-of Date: {AS_OF}", manager_html)
                 manager_header = re.search(
@@ -300,7 +308,9 @@ class UiUxRedesignAcceptanceTests(unittest.TestCase):
         )
 
         assert_self_contained(self, index_html)
-        assert_self_contained(self, manager_html)
+        assert_self_contained(self, manager_html, allow_copy_script=True)
+        self.assertIn('id="copy-stuck-list"', manager_html)
+        self.assertIn("navigator.clipboard", manager_html)
         assert_accessible_shell(self, index_html)
         self.assertIn("@media print", manager_html)
         self.assertIn("<caption", manager_html.lower())

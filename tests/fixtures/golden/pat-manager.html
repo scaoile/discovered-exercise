@@ -39,6 +39,7 @@ ul li a {
   min-height: 44px;
   padding: 8px 0;
 }
+.copy-button:hover { background-color: #E3EEEC; color: #0E5A6B_DARK; }
 :focus-visible {
   outline: 3px solid #F4B942;
   outline-offset: 3px;
@@ -129,7 +130,8 @@ ul li a {
 </span>
 </div>
 <h1 style="font-family: 'Trebuchet MS', 'Avenir Next', 'Segoe UI', sans-serif; font-size: 32px; font-weight: 700; line-height: 1.2; color: #17252F; margin: 16px 0 8px;">Stuck List: Pat Manager</h1>
-<p class="no-print" style="margin: 8px 0 0; max-width: 70ch; color: #465761; font-size: 14px;">Longest stuck first; applications with unknown days appear last. Select the table and copy it into Gmail or Outlook — the inline table styling keeps its borders and readable columns.</p>
+<p class="no-print" style="margin: 8px 0 0; max-width: 70ch; color: #465761; font-size: 14px;">Longest stuck first; applications with unknown days appear last. Use Copy Stuck List to copy the table with its inline styling into Gmail or Outlook.</p>
+<p class="no-print" style="margin: 12px 0 0;"><button type="button" id="copy-stuck-list" class="copy-button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 16px; background-color: #FFFFFF; color: #0E5A6B; border: 2px solid #0E5A6B; border-radius: 2px; font: inherit; font-weight: 700; cursor: pointer;">Copy Stuck List</button> <span id="copy-status" role="status" aria-live="polite" style="margin-left: 12px; color: #465761; font-size: 14px;"></span></p>
 </header>
 <main>
 <div class="table-scroll" role="region" aria-label="Stuck Applications for Pat Manager" tabindex="0" style="overflow-x: auto; max-width: 100%; border: 1px solid #C7D6D3; border-radius: 2px; background-color: #FFFFFF;">
@@ -141,5 +143,52 @@ ul li a {
 </div>
 </main>
 </div>
+<script>
+(function () {
+  var button = document.getElementById("copy-stuck-list");
+  var status = document.getElementById("copy-status");
+  var table = document.querySelector("table.work-order");
+  if (!button || !status || !table) {
+    return;
+  }
+  function setStatus(message) {
+    status.textContent = message;
+  }
+  function fallbackCopy() {
+    var selection = window.getSelection();
+    if (!selection) {
+      setStatus("Copy failed. Select the table and copy it.");
+      return;
+    }
+    var range = document.createRange();
+    range.selectNode(table);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    var copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (error) {
+      copied = false;
+    }
+    selection.removeAllRanges();
+    setStatus(copied ? "Copied the Stuck List table." : "Copy failed. Select the table and copy it.");
+  }
+  button.addEventListener("click", function () {
+    var html = table.outerHTML;
+    var text = table.innerText || table.textContent || "";
+    if (navigator.clipboard && window.ClipboardItem) {
+      var item = new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      });
+      navigator.clipboard.write([item]).then(function () {
+        setStatus("Copied the Stuck List table.");
+      }).catch(fallbackCopy);
+      return;
+    }
+    fallbackCopy();
+  });
+})();
+</script>
 </body>
 </html>

@@ -62,6 +62,13 @@ GROUP_HEADING_STYLE = (
 COPY_HINT_STYLE = (
     f"margin: 8px 0 0; max-width: 70ch; color: {MUTED}; font-size: 14px;"
 )
+COPY_BUTTON_STYLE = (
+    "display: inline-flex; align-items: center; justify-content: center; "
+    f"min-height: 44px; padding: 12px 16px; background-color: {WHITE}; "
+    f"color: {TEAL}; border: 2px solid {TEAL}; border-radius: 2px; "
+    "font: inherit; font-weight: 700; cursor: pointer;"
+)
+COPY_STATUS_STYLE = f"margin-left: 12px; color: {MUTED}; font-size: 14px;"
 FIELD_STYLE = (
     f"border: 1px solid {LINE}; border-left: 4px solid {TEAL}; "
     f"background-color: {WHITE}; border-radius: 2px; "
@@ -197,6 +204,7 @@ ul li a {
   min-height: 44px;
   padding: 8px 0;
 }
+.copy-button:hover { background-color: $PALE_TEAL; color: $TEAL_DARK; }
 :focus-visible {
   outline: 3px solid $AMBER;
   outline-offset: 3px;
