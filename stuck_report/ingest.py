@@ -35,10 +35,18 @@ class ExportRow:
     extra_values: Tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class MalformedRow:
+    line_number: int
+    reason: str
+    raw_fields: Tuple[str, ...] = ()
+
+
 @dataclass
 class ParsedExport:
     rows: List[ExportRow]
     extra_columns: List[str] = field(default_factory=list)
+    malformed_rows: List[MalformedRow] = field(default_factory=list)
 
 
 def _trim_header(value: str) -> str:
@@ -58,11 +66,14 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
     if not text.strip():
         raise ExportError("Export is empty: no CSV header row was found")
 
-    reader = csv.reader(io.StringIO(text))
+    stream = io.StringIO(text)
+    reader = csv.reader(stream, strict=True)
     try:
         header = next(reader)
     except StopIteration:
         raise ExportError("Export is empty: no CSV header row was found") from None
+    except csv.Error as exc:
+        raise ExportError(f"Export header is not valid CSV: {exc}") from None
 
     if not any(cell.strip() for cell in header):
         raise ExportError("Export has no CSV header row")
@@ -112,19 +123,51 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
         extra_column_positions.append(index)
 
     rows: List[ExportRow] = []
+    malformed_rows: List[MalformedRow] = []
+    base_line = 0
+    line_starts: Optional[List[int]] = None
     while True:
-        line_number = reader.line_num + 1
+        line_number = base_line + reader.line_num + 1
         try:
             raw_row = next(reader)
         except StopIteration:
             break
+        except csv.Error as exc:
+            malformed_rows.append(
+                MalformedRow(
+                    line_number=line_number,
+                    reason=f"unparseable CSV structure: {exc}",
+                )
+            )
+            if line_starts is None:
+                line_starts = []
+                offset = 0
+                for physical_line in text.splitlines(keepends=True):
+                    line_starts.append(offset)
+                    offset += len(physical_line)
+            if str(exc) == "unexpected end of data":
+                next_line = line_number + 1
+            else:
+                next_line = base_line + reader.line_num + 1
+            if next_line > len(line_starts):
+                break
+            stream.seek(line_starts[next_line - 1])
+            reader = csv.reader(stream, strict=True)
+            base_line = next_line - 1
+            continue
         if not raw_row:
             continue
         if len(raw_row) != len(header):
-            raise ExportError(
-                f"Malformed CSV row at line {line_number}: expected {len(header)} fields, "
-                f"found {len(raw_row)}"
+            malformed_rows.append(
+                MalformedRow(
+                    line_number=line_number,
+                    reason=(
+                        f"expected {len(header)} fields, found {len(raw_row)}"
+                    ),
+                    raw_fields=tuple(raw_row),
+                )
             )
+            continue
 
         status_date_raw = raw_row[required_positions["Status Date"]]
         status_date = None
@@ -154,4 +197,8 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
             )
         )
 
-    return ParsedExport(rows=rows, extra_columns=extra_columns)
+    return ParsedExport(
+        rows=rows,
+        extra_columns=extra_columns,
+        malformed_rows=malformed_rows,
+    )
