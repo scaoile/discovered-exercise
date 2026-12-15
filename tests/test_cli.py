@@ -574,6 +574,46 @@ class CliAcceptanceTests(unittest.TestCase):
             )
             self.assertEqual(snapshot_dir(date_dir), before)
 
+            missing_export = tmp_path / "missing-export.csv"
+            config_precedence = run_cli(
+                [
+                    str(missing_export),
+                    "--config",
+                    str(bad_config),
+                    "--out",
+                    str(out_dir),
+                    "--as-of",
+                    "2026-11-30",
+                ],
+                cwd=REPO_ROOT,
+            )
+            self.assertEqual(config_precedence.returncode, 1)
+            self.assertEqual(config_precedence.stdout, "")
+            self.assertEqual(
+                config_precedence.stderr,
+                "Error: config key stale_days must be a non-negative integer, "
+                "got 'seven'\n",
+            )
+            as_of_precedence = run_cli(
+                [
+                    str(missing_export),
+                    "--config",
+                    str(config_path),
+                    "--out",
+                    str(out_dir),
+                    "--as-of",
+                    "2026-13-01",
+                ],
+                cwd=REPO_ROOT,
+            )
+            self.assertEqual(as_of_precedence.returncode, 1)
+            self.assertEqual(as_of_precedence.stdout, "")
+            self.assertEqual(
+                as_of_precedence.stderr,
+                "Error: --as-of must be an ISO date (YYYY-MM-DD), got '2026-13-01'\n",
+            )
+            self.assertEqual(snapshot_dir(date_dir), before)
+
             missing_header = tmp_path / "missing-header.csv"
             missing_header.write_text(
                 "Candidate Name,Email\nAlice,alice@example.com\n", encoding="utf-8"

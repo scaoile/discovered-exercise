@@ -2,7 +2,7 @@ import datetime as dt
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import Dict, List, Optional, Union
 
 from .config import PolicyConfig, load_config
 from .dates import parse_iso_date
@@ -35,14 +35,17 @@ class GenerationResult:
 
 
 def resolve_as_of(
-    as_of_override: Optional[str], config_as_of: Optional[dt.date]
+    as_of_override: Optional[str],
+    config_as_of: Optional[dt.date],
+    as_of_label: str = "As-of Date",
 ) -> dt.date:
     if as_of_override is not None:
         try:
             return parse_iso_date(as_of_override.strip())
         except ValueError:
             raise ConfigError(
-                f"--as-of must be an ISO date (YYYY-MM-DD), got {as_of_override!r}"
+                f"{as_of_label} must be an ISO date (YYYY-MM-DD), "
+                f"got {as_of_override!r}"
             ) from None
     if config_as_of is not None:
         return config_as_of
@@ -76,14 +79,29 @@ def _find_foreign_files(date_dir: Path) -> List[str]:
     )
 
 
+def _read_export_text(export_source: Union[str, Path]) -> str:
+    if isinstance(export_source, str):
+        return export_source
+    export_path = Path(export_source)
+    try:
+        return export_path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as exc:
+        raise ExportError(f"could not read Export file {export_path}: {exc}") from None
+
+
 def generate_report(
-    export_text: str,
+    export_source: Union[str, Path],
     config: Union[Path, PolicyConfig] = Path("config.json"),
     as_of_override: Optional[str] = None,
     out_dir: Path = Path("output"),
+    *,
+    as_of_label: str = "As-of Date",
 ) -> GenerationResult:
     policy = _load_policy(config)
-    as_of = resolve_as_of(as_of_override, policy.as_of_date)
+    as_of = resolve_as_of(
+        as_of_override, policy.as_of_date, as_of_label=as_of_label
+    )
+    export_text = _read_export_text(export_source)
 
     parsed = parse_export(export_text, as_of=as_of)
     outcome = evaluate(parsed, policy, as_of)
@@ -94,20 +112,28 @@ def generate_report(
     date_dir = Path(out_dir) / outcome.as_of.isoformat()
     foreign_files = _find_foreign_files(date_dir)
 
-    hiring_manager_pages = {
-        hiring_manager_filenames[hiring_manager_list.hiring_manager]: render_hiring_manager_page(
-            hiring_manager_list.hiring_manager,
-            hiring_manager_list.applications,
-            outcome.as_of,
+    hiring_manager_pages: Dict[str, str] = {}
+    manager_pages: List[ManagerPage] = []
+    for hiring_manager_list in outcome.hiring_manager_lists:
+        hiring_manager = hiring_manager_list.hiring_manager
+        filename = hiring_manager_filenames[hiring_manager]
+        hiring_manager_pages[filename] = render_hiring_manager_page(
+            hiring_manager, hiring_manager_list.applications, outcome.as_of
         )
-        for hiring_manager_list in outcome.hiring_manager_lists
-    }
+        manager_pages.append(
+            ManagerPage(
+                hiring_manager=hiring_manager,
+                filename=filename,
+                path=date_dir / filename,
+            )
+        )
     index_html = render_index(
         outcome, hiring_manager_filenames, foreign_files=foreign_files
     )
 
+    index_filename = "index.html"
     planned_outputs = dict(hiring_manager_pages)
-    planned_outputs["index.html"] = index_html
+    planned_outputs[index_filename] = index_html
     for filename in planned_outputs:
         target = date_dir / filename
         if target.exists() and not _is_tool_created_html(target):
@@ -127,18 +153,10 @@ def generate_report(
     for filename, page_html in planned_outputs.items():
         (date_dir / filename).write_text(page_html, encoding="utf-8")
 
-    manager_pages = [
-        ManagerPage(
-            hiring_manager=hiring_manager_list.hiring_manager,
-            filename=hiring_manager_filenames[hiring_manager_list.hiring_manager],
-            path=date_dir / hiring_manager_filenames[hiring_manager_list.hiring_manager],
-        )
-        for hiring_manager_list in outcome.hiring_manager_lists
-    ]
     return GenerationResult(
         as_of=outcome.as_of,
         date_dir=date_dir,
-        index_path=date_dir / "index.html",
+        index_path=date_dir / index_filename,
         manager_pages=manager_pages,
         outcome=outcome,
         foreign_files=foreign_files,

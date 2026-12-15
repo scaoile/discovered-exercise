@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from typing import Optional, Sequence
 
-from .errors import ExportError, StuckReportError
+from .errors import StuckReportError
 from .generate import generate_report
 from .runtime import check_python_version
 
@@ -33,17 +33,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run(args) -> int:
-    export_path = Path(args.export)
-    try:
-        export_text = export_path.read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeError) as exc:
-        raise ExportError(f"could not read Export file {export_path}: {exc}") from None
-
     result = generate_report(
-        export_text,
+        Path(args.export),
         config=Path(args.config),
         as_of_override=args.as_of,
         out_dir=Path(args.out),
+        as_of_label="--as-of",
     )
 
     print(
