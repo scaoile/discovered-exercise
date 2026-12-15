@@ -76,6 +76,22 @@ def build_multipart(file_bytes=None, filename="export.csv", as_of=None):
     return b"".join(chunks), f"multipart/form-data; boundary={BOUNDARY}"
 
 
+def post_generate(host, port, multipart_request):
+    body, content_type = multipart_request
+    return http_request(
+        host,
+        port,
+        "POST",
+        "/generate",
+        body=body,
+        headers={"Content-Type": content_type},
+    )
+
+
+def output_hrefs(html_text):
+    return sorted(set(re.findall(r'href="(/output/[^"]+)"', html_text)))
+
+
 def write_config(path, as_of_date="2026-11-30", stale_days=7):
     path.write_text(
         json.dumps(
@@ -743,6 +759,308 @@ class WebValidationTests(unittest.TestCase):
                 self.assertNotIn("Traceback", response_html)
 
             self.assertFalse(out_dir.exists())
+
+
+class WebValidationAsOfDateAcceptanceTests(unittest.TestCase):
+    def test_web_validation_errors_as_of_override_and_messy_zero_row_results(self):
+        header = (
+            "Candidate Name,Email,Job Title,Hiring Manager,Status,"
+            "Status Date,Assessment Score\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            config_path = tmp_path / "config.json"
+            write_config(config_path, as_of_date="2026-11-30")
+            out_dir = tmp_path / "out"
+            date_dir = out_dir / "2026-11-30"
+            date_dir.mkdir(parents=True)
+            (date_dir / "old-manager.html").write_text(
+                "<!DOCTYPE html><html><head>"
+                '<meta name="generator" content="stuck-report">'
+                "</head><body>old</body></html>",
+                encoding="utf-8",
+            )
+            (date_dir / "notes.txt").write_text("keep me", encoding="utf-8")
+            (date_dir / "dana-wu.html").write_text(
+                "my own dana file", encoding="utf-8"
+            )
+            before = snapshot_tree(out_dir)
+            before_date_dir = snapshot_tree(date_dir)
+
+            with running_web_server(config_path, out_dir) as (host, port):
+                home_status, _, home_html = http_request(host, port, "GET", "/")
+                self.assertEqual(home_status, 200)
+                self.assertIn("Effective As-of Date: 2026-11-30", home_html)
+                self.assertIn('name="as_of"', home_html)
+
+                validation_cases = [
+                    (
+                        "invalid override",
+                        build_multipart(
+                            file_bytes=SAMPLE_EXPORT.read_bytes(),
+                            filename="sample.csv",
+                            as_of="2026-13-01",
+                        ),
+                        "As-of Date override",
+                    ),
+                    (
+                        "missing header",
+                        build_multipart(
+                            file_bytes=(
+                                "Candidate Name,Email\n"
+                                "Alice,alice@example.com\n"
+                            ).encode("utf-8"),
+                            filename="missing-header.csv",
+                        ),
+                        "missing required header",
+                    ),
+                    (
+                        "no-header CSV with data",
+                        build_multipart(
+                            file_bytes=(
+                                "Alice Adams,alice@example.com,Plumber,"
+                                "Pat Manager,Assessment Completed,2026-11-29,80\n"
+                            ).encode("utf-8"),
+                            filename="no-header.csv",
+                        ),
+                        "missing required header",
+                    ),
+                    (
+                        "duplicate header",
+                        build_multipart(
+                            file_bytes=(
+                                header.rstrip("\n")
+                                + ", Email\nAlice,alice@example.com,Plumber,"
+                                "Pat Manager,Assessment Completed,2026-11-29,80\n"
+                            ).encode("utf-8"),
+                            filename="duplicate-header.csv",
+                        ),
+                        "duplicate required header",
+                    ),
+                    (
+                        "empty export",
+                        build_multipart(
+                            file_bytes=b"   \n\t\n", filename="empty.csv"
+                        ),
+                        "Export is empty",
+                    ),
+                    (
+                        "missing upload",
+                        build_multipart(
+                            file_bytes=None, as_of="2026-11-30"
+                        ),
+                        "choose a CSV Export file",
+                    ),
+                    (
+                        "malformed multipart",
+                        (
+                            b"not a multipart body",
+                            f"multipart/form-data; boundary={BOUNDARY}",
+                        ),
+                        "multipart",
+                    ),
+                    (
+                        "foreign target collision",
+                        build_multipart(
+                            file_bytes=SAMPLE_EXPORT.read_bytes(),
+                            filename="sample.csv",
+                        ),
+                        "dana-wu.html",
+                    ),
+                ]
+
+                for label, multipart_request, expected_error in validation_cases:
+                    with self.subTest(case=label):
+                        status, _, response_html = post_generate(
+                            host, port, multipart_request
+                        )
+                        self.assertEqual(status, 400, response_html)
+                        self.assertIn(expected_error, response_html)
+                        self.assertNotIn("Traceback", response_html)
+                        self.assertNotIn('href="/output/', response_html)
+                        self.assertEqual(snapshot_tree(out_dir), before)
+
+                zero_status, _, zero_html = post_generate(
+                    host,
+                    port,
+                    build_multipart(
+                        file_bytes=header.encode("utf-8"),
+                        filename="header-only.csv",
+                        as_of="2026-12-01",
+                    ),
+                )
+                self.assertEqual(zero_status, 200, zero_html)
+                self.assertIn("As-of Date: 2026-12-01", zero_html)
+                self.assertRegex(zero_html, r">Rows read</th><td[^>]*>0</td>")
+                self.assertRegex(
+                    zero_html, r">Stuck Applications</th><td[^>]*>0</td>"
+                )
+                self.assertRegex(
+                    zero_html,
+                    r">Hiring Manager pages generated</th><td[^>]*>0</td>",
+                )
+                self.assertEqual(
+                    output_hrefs(zero_html),
+                    ["/output/2026-12-01/index.html"],
+                )
+                self.assertEqual(
+                    [path.name for path in (out_dir / "2026-12-01").iterdir()],
+                    ["index.html"],
+                )
+                self.assertEqual(snapshot_tree(date_dir), before_date_dir)
+                zero_index_status, _, zero_index_html = http_request(
+                    host, port, "GET", "/output/2026-12-01/index.html"
+                )
+                self.assertEqual(zero_index_status, 200)
+                self.assertRegex(
+                    zero_index_html, r">Rows read</th><td[^>]*>0</td>"
+                )
+
+                messy_status, _, messy_html = post_generate(
+                    host,
+                    port,
+                    build_multipart(
+                        file_bytes=MESSY_EXPORT.read_bytes(),
+                        filename="messy.csv",
+                    ),
+                )
+                self.assertEqual(messy_status, 200, messy_html)
+                self.assertIn("As-of Date: 2026-11-30", messy_html)
+                expected_counts = {
+                    "Rows read": "35",
+                    "Exact Duplicates dropped": "2",
+                    "Conflicts": "2",
+                    "Stuck Applications": "20",
+                    "Hiring Manager pages generated": "2",
+                    "Zero-stuck Hiring Managers": "1",
+                    "Data Notes": "4",
+                }
+                for label, count in expected_counts.items():
+                    self.assertRegex(
+                        messy_html,
+                        rf">{re.escape(label)}</th><td[^>]*>{count}</td>",
+                    )
+                self.assertIn("Preferred Contact", messy_html)
+                self.assertIn("dana-wu.html", messy_html)
+                self.assertIn("notes.txt", messy_html)
+                self.assertEqual(
+                    output_hrefs(messy_html),
+                    [
+                        "/output/2026-11-30/index.html",
+                        "/output/2026-11-30/pat-manager.html",
+                        "/output/2026-11-30/r-d-manager-olaf.html",
+                    ],
+                )
+                self.assertNotIn("Alice Adams", messy_html)
+                self.assertNotIn("@example.com", messy_html)
+                self.assertTrue((date_dir / "notes.txt").is_file())
+                self.assertEqual(
+                    (date_dir / "dana-wu.html").read_text(encoding="utf-8"),
+                    "my own dana file",
+                )
+                self.assertFalse((date_dir / "old-manager.html").exists())
+
+                index_status, _, index_html = http_request(
+                    host, port, "GET", "/output/2026-11-30/index.html"
+                )
+                self.assertEqual(index_status, 200)
+                for heading in [
+                    "Run Summary",
+                    "Dropped Exact Duplicates",
+                    "Conflicts",
+                    "Exceptions: Missing Hiring Manager",
+                    "Exceptions: Missing Status Date",
+                    "Exceptions: Invalid or Ambiguous Status Date",
+                    "Exceptions: Unknown Status",
+                    "Exceptions: Malformed Row",
+                    "Data Notes",
+                ]:
+                    self.assertIn(f"<h2>{heading}</h2>", index_html)
+                self.assertIn("Alice Adams", index_html)
+                self.assertIn("Status/score mismatch", index_html)
+                self.assertIn("Missing Score", index_html)
+                self.assertIn("dana-wu.html", index_html)
+
+                manager_status, _, manager_html = http_request(
+                    host, port, "GET", "/output/2026-11-30/pat-manager.html"
+                )
+                self.assertEqual(manager_status, 200)
+                self.assertIn("Stuck List: Pat Manager", manager_html)
+
+                write_config(config_path, as_of_date=None)
+                date_before = dt.date.today().isoformat()
+                default_status, _, default_html = http_request(
+                    host, port, "GET", "/"
+                )
+                date_after = dt.date.today().isoformat()
+                self.assertEqual(default_status, 200)
+                self.assertTrue(
+                    any(
+                        f"Effective As-of Date: {day}" in default_html
+                        for day in {date_before, date_after}
+                    )
+                )
+                date_before = dt.date.today().isoformat()
+                default_post_status, _, default_post_html = post_generate(
+                    host,
+                    port,
+                    build_multipart(
+                        file_bytes=header.encode("utf-8"),
+                        filename="header-only.csv",
+                    ),
+                )
+                date_after = dt.date.today().isoformat()
+                self.assertEqual(
+                    default_post_status, 200, default_post_html
+                )
+                match = re.search(
+                    r"As-of Date: (\d{4}-\d{2}-\d{2})", default_post_html
+                )
+                self.assertIsNotNone(match, default_post_html)
+                effective_day = match.group(1)
+                self.assertIn(effective_day, {date_before, date_after})
+                self.assertIn(
+                    f'href="/output/{effective_day}/index.html"',
+                    default_post_html,
+                )
+
+            sample_request = build_multipart(
+                file_bytes=SAMPLE_EXPORT.read_bytes(), filename="sample.csv"
+            )
+            missing_config = tmp_path / "missing-config.json"
+            missing_out = tmp_path / "missing-out"
+            with running_web_server(missing_config, missing_out) as (
+                host,
+                port,
+            ):
+                missing_status, _, missing_html = post_generate(
+                    host, port, sample_request
+                )
+            self.assertEqual(missing_status, 400, missing_html)
+            self.assertIn("could not read config file", missing_html)
+            self.assertNotIn("Traceback", missing_html)
+            self.assertNotIn('href="/output/', missing_html)
+            self.assertFalse(missing_out.exists())
+
+            bad_config = tmp_path / "bad-config.json"
+            bad_config.write_text("{not json", encoding="utf-8")
+            bad_out = tmp_path / "bad-out"
+            with running_web_server(bad_config, bad_out) as (host, port):
+                bad_home_status, _, bad_home_html = http_request(
+                    host, port, "GET", "/"
+                )
+                self.assertEqual(bad_home_status, 200)
+                self.assertIn("not valid JSON", bad_home_html)
+                self.assertNotIn("Traceback", bad_home_html)
+                self.assertNotIn('href="/output/', bad_home_html)
+                bad_status, _, bad_html = post_generate(
+                    host, port, sample_request
+                )
+            self.assertEqual(bad_status, 400, bad_html)
+            self.assertIn("not valid JSON", bad_html)
+            self.assertNotIn("Traceback", bad_html)
+            self.assertNotIn('href="/output/', bad_html)
+            self.assertFalse(bad_out.exists())
 
 
 class WebOutputServingTests(unittest.TestCase):
