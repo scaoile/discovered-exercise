@@ -105,11 +105,47 @@ def _manager_rows(manager_html):
     return rows[1:]
 
 
+def _project(rows, indices):
+    return [tuple(row[index] for index in indices) for row in rows]
+
+
+def _conflict_details(index_html):
+    section = _section(index_html, "Conflicts")
+    headings = re.findall(r"<h3>Conflict at lines ([^<]+)</h3>", section)
+    rows = [
+        row for row in _table_rows(section) if row and row[0].isdigit()
+    ]
+    return headings, rows
+
+
+def _run_and_assert_export(test, export_path, out_dir, rows_read, stuck, managers):
+    result = _run_export(export_path, out_dir)
+    test.assertEqual(result.returncode, 0, result.stderr)
+    test.assertEqual(result.stderr, "")
+    test.assertIn(
+        f"Processed {rows_read} rows: {stuck} Stuck Applications across "
+        f"{managers} Hiring Managers.",
+        result.stdout,
+    )
+    date_dir = out_dir / AS_OF
+    test.assertIn(
+        f"Wrote {managers} Hiring Manager page(s) and index: "
+        f"{date_dir / 'index.html'}",
+        result.stdout,
+    )
+    return date_dir
+
+
 def _assert_summary(test, index_html, expected):
     actual = {
         label: _summary_value(index_html, label) for label in expected
     }
     test.assertEqual(actual, {label: str(value) for label, value in expected.items()})
+
+
+def _assert_self_contained_pages(test, pages):
+    for page_html in pages:
+        _assert_self_contained(test, page_html)
 
 
 def _assert_self_contained(test, page_html):
@@ -134,18 +170,8 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
             foreign_file = date_dir / "office-notes.txt"
             foreign_file.write_text("keep me", encoding="utf-8")
 
-            result = _run_export(MESSY_EXPORT, out_dir)
-
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stderr, "")
-            self.assertIn(
-                "Processed 35 rows: 20 Stuck Applications across 2 Hiring Managers.",
-                result.stdout,
-            )
-            self.assertIn(
-                "Wrote 2 Hiring Manager page(s) and index: "
-                f"{date_dir / 'index.html'}",
-                result.stdout,
+            date_dir = _run_and_assert_export(
+                self, MESSY_EXPORT, out_dir, 35, 20, 2
             )
 
             self.assertEqual(
@@ -177,8 +203,9 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
             escaped_manager_html = (
                 date_dir / "r-d-manager-olaf.html"
             ).read_text(encoding="utf-8")
-            for page_html in [index_html, pat_html, escaped_manager_html]:
-                _assert_self_contained(self, page_html)
+            _assert_self_contained_pages(
+                self, [index_html, pat_html, escaped_manager_html]
+            )
 
             self.assertIn("As-of Date: 2026-11-30", index_html)
             self.assertIn(
@@ -458,16 +485,8 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 ],
             )
 
-            conflicts_section = _section(index_html, "Conflicts")
-            self.assertEqual(
-                re.findall(r"<h3>Conflict at lines ([^<]+)</h3>", conflicts_section),
-                ["12, 13", "36, 37"],
-            )
-            conflict_rows = [
-                row
-                for row in _table_rows(conflicts_section)
-                if row and row[0].isdigit()
-            ]
+            conflict_headings, conflict_rows = _conflict_details(index_html)
+            self.assertEqual(conflict_headings, ["12, 13", "36, 37"])
             self.assertEqual(
                 conflict_rows,
                 [
@@ -522,10 +541,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 _section(index_html, "Exceptions: Missing Hiring Manager")
             )
             self.assertEqual(
-                [
-                    (row[0], row[1], row[2], row[3], row[4], row[5], row[6])
-                    for row in missing_managers
-                ],
+                _project(missing_managers, range(7)),
                 [
                     (
                         "27",
@@ -555,10 +571,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 _section(index_html, "Exceptions: Missing Status Date")
             )
             self.assertEqual(
-                [
-                    (row[0], row[1], row[2], row[3], row[4], row[5], row[6])
-                    for row in missing_dates
-                ],
+                _project(missing_dates, range(7)),
                 [
                     (
                         "28",
@@ -589,10 +602,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 _section(index_html, "Exceptions: Invalid or Ambiguous Status Date")
             )
             self.assertEqual(
-                [
-                    (row[0], row[1], row[2], row[3], row[4], row[5], row[6])
-                    for row in invalid_dates
-                ],
+                _project(invalid_dates, range(7)),
                 [
                     (
                         "7",
@@ -647,10 +657,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 _section(index_html, "Exceptions: Unknown Status")
             )
             self.assertEqual(
-                [
-                    (row[0], row[1], row[2], row[3], row[4], row[5], row[6])
-                    for row in unknown_statuses
-                ],
+                _project(unknown_statuses, range(7)),
                 [
                     (
                         "30",
@@ -687,10 +694,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
 
             data_notes = _body_rows(_section(index_html, "Data Notes"))
             self.assertEqual(
-                [
-                    (row[0], row[1], row[2], row[3], row[4], row[5], row[6])
-                    for row in data_notes
-                ],
+                _project(data_notes, range(7)),
                 [
                     (
                         "19",
@@ -765,19 +769,8 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp) / "out"
 
-            result = _run_export(SAMPLE_EXPORT, out_dir)
-
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stderr, "")
-            date_dir = out_dir / AS_OF
-            self.assertIn(
-                "Processed 47 rows: 20 Stuck Applications across 2 Hiring Managers.",
-                result.stdout,
-            )
-            self.assertIn(
-                "Wrote 2 Hiring Manager page(s) and index: "
-                f"{date_dir / 'index.html'}",
-                result.stdout,
+            date_dir = _run_and_assert_export(
+                self, SAMPLE_EXPORT, out_dir, 47, 20, 2
             )
             self.assertEqual(
                 sorted(path.name for path in date_dir.iterdir()),
@@ -787,8 +780,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
             index_html = (date_dir / "index.html").read_text(encoding="utf-8")
             dana_html = (date_dir / "dana-wu.html").read_text(encoding="utf-8")
             mike_html = (date_dir / "mike-torres.html").read_text(encoding="utf-8")
-            for page_html in [index_html, dana_html, mike_html]:
-                _assert_self_contained(self, page_html)
+            _assert_self_contained_pages(self, [index_html, dana_html, mike_html])
 
             self.assertIn("As-of Date: 2026-11-30", index_html)
             self.assertIn(
@@ -833,21 +825,10 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 ],
             )
 
-            conflicts_section = _section(index_html, "Conflicts")
+            conflict_headings, conflict_rows = _conflict_details(index_html)
+            self.assertEqual(conflict_headings, ["6, 48", "24, 25"])
             self.assertEqual(
-                re.findall(r"<h3>Conflict at lines ([^<]+)</h3>", conflicts_section),
-                ["6, 48", "24, 25"],
-            )
-            conflict_rows = [
-                row
-                for row in _table_rows(conflicts_section)
-                if row and row[0].isdigit()
-            ]
-            self.assertEqual(
-                [
-                    (row[0], row[1], row[3], row[4], row[5], row[6], row[7])
-                    for row in conflict_rows
-                ],
+                _project(conflict_rows, [0, 1, 3, 4, 5, 6, 7]),
                 [
                     (
                         "6",
@@ -892,7 +873,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 _section(index_html, "Exceptions: Missing Hiring Manager")
             )
             self.assertEqual(
-                [(row[0], row[1], row[4], row[5], row[6]) for row in missing_managers],
+                _project(missing_managers, [0, 1, 4, 5, 6]),
                 [
                     ("8", "Rosa Smith", "", "Offer Sent", "29 Nov 2026"),
                     ("10", "Hana Smith", "", "Assessment Completed", "21 Nov 2026"),
@@ -914,7 +895,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 _section(index_html, "Exceptions: Missing Status Date")
             )
             self.assertEqual(
-                [(row[0], row[1], row[3], row[4], row[5], row[6]) for row in missing_dates],
+                _project(missing_dates, [0, 1, 3, 4, 5, 6]),
                 [
                     ("3", "Lena Lee", "HVAC Technician", "Mike Torres", "Interview Requested", ""),
                     ("4", "Carla Nguyen", "HVAC Technician", "Mike Torres", "Interview Scheduled", ""),
@@ -943,7 +924,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
 
             data_notes = _body_rows(_section(index_html, "Data Notes"))
             self.assertEqual(
-                [(row[0], row[1], row[3], row[4], row[5], row[6]) for row in data_notes],
+                _project(data_notes, [0, 1, 3, 4, 5, 6]),
                 [
                     ("7", "Rosa Lopez", "HVAC Technician", "Mike Torres", "Assessment Completed", ""),
                     ("9", "Nia Brown", "Office Assistant", "Dana Wu", "Send Assessment", "72"),
@@ -1178,7 +1159,7 @@ class MessyExportAuditAcceptanceTests(unittest.TestCase):
                 self.assertNotIn("Jade Lee", manager_page)
                 self.assertNotIn("Rosa Smith", manager_page)
                 self.assertNotIn("Tara Reyes", manager_page)
-                self.assertNotIn("Nora No Manager", manager_page)
+                self.assertNotIn("Quinn Brown", manager_page)
             self.assertNotIn("Tara Smith", mike_html)
             self.assertNotIn("Quinn Santos", dana_html)
 
