@@ -24,6 +24,18 @@ V1 output is self-contained HTML:
 
 HTML is the main output because the Office Manager's job is to review data problems and paste each manager's list into an email. A self-contained page opens offline in any browser, needs no installation, and keeps a readable table structure when copied into Gmail or Outlook. Email-client-specific `.eml` drafts add OS/mail-client variability, while separate plain-text drafts lose the tabular presentation and still require copy-paste. The trade-off is that HTML is not itself an email: the Office Manager still copies each manager table into a message. Plain-text email drafts are deferred to the "what I would build next" write-up, not built in v1.
 
+## Web UI decisions
+
+The primary interface is now a local web app; the CLI remains a supported internal and fallback entry point.
+
+- One command starts a localhost-only server and opens the browser.
+- The Office Manager uploads one CSV Export, sees the effective As-of Date with an optional override, uses the default JSON policy config, and clicks Generate.
+- The results view shows the Run Summary, blocking validation errors in plain English, and links to `index.html` and each generated Hiring Manager page.
+- The web app uses the same core logic, config contract, HTML output contract, Exceptions/Data Notes behavior, and safe regeneration rules as the CLI. Generated Index and manager pages keep their existing self-contained HTML contract.
+- Python 3.9+ standard library only; no third-party packages, hosting, authentication, database, or external assets.
+- Candidate data stays local to the machine. Uploaded Exports are processed locally and are not persisted beyond the generated output files; there is no upload storage or external transmission.
+- Acceptance tests exercise a real HTTP/web boundary, while the existing CLI boundary and seam tests continue to pass.
+
 ## Decisions and assumptions
 
 1. **Never change or drop data silently.** Every adjustment or unresolved data problem (dropped exact duplicates, conflicts, ambiguous dates, unknown statuses, missing Hiring Manager, missing Status Date, ignored extra columns) must be reported in the output, not merely handled internally.
@@ -57,6 +69,11 @@ HTML is the main output because the Office Manager's job is to review data probl
 29. **Sorting is deterministic:** known days stuck descending, rows with unknown days last, then Candidate name and Job Title alphabetically (case-insensitive).
 30. **Manager pages are generated only for Hiring Managers with at least one Stuck Application.** `index.html` lists zero-stuck managers under "No stuck candidates this week" so the Office Manager can see they were checked.
 31. **Status/score mismatch data notes cover two cases:** `Assessment Completed` with a blank Assessment Score, and any Assessment Score present while Status is `New candidate` or `Send Assessment`. These appear as non-blocking Data Notes on `index.html` and never change Status or stuck eligibility.
+32. **The local web app is the primary interface.** The CLI remains supported as an internal and fallback entry point, with its existing behavior, flags, output, and tests preserved.
+33. **One command starts a localhost-only web server and opens the browser.** The Office Manager uploads one CSV Export, sees the effective As-of Date with an optional override, uses the default JSON policy config, and clicks Generate to reach a results view with the Run Summary, validation errors, and links to `index.html` and each generated manager page.
+34. **The web boundary preserves core behavior.** It reuses the shared report-generation path so policy, config, date parsing, Exceptions, Data Notes, HTML output, regeneration safety, and collision handling stay identical between web and CLI.
+35. **Candidate data stays local.** The server binds loopback only; there is no hosting, authentication, database, external asset, upload persistence, or external transmission. Uploaded data is processed locally into the configured output directory.
+36. **Testing adds a real HTTP/web boundary** while keeping all existing CLI boundary and seam tests passing unchanged.
 
 ## Questions we would have asked the customer
 
