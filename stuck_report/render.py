@@ -70,6 +70,10 @@ def _page(title: str, body_html: str) -> str:
     )
 
 
+def _render_items_or_none(items_html: str) -> str:
+    return f"<ul>{items_html}</ul>" if items_html else "<p>None</p>"
+
+
 def _render_table(headers: List[str], rows: List[List[object]]) -> str:
     header_cells = "".join(
         f'<th style="{HEADER_CELL_STYLE}">{_escape(column)}</th>' for column in headers
@@ -128,7 +132,7 @@ def render_index(
         ("Rows read", str(outcome.rows_read)),
         ("Exact Duplicates dropped", str(len(outcome.exact_duplicates))),
         ("Conflicts", str(len(outcome.conflicts))),
-        ("Malformed rows", str(len(outcome.malformed_rows))),
+        ("Malformed Row Exceptions", str(len(outcome.malformed_rows))),
         ("Stuck Applications", str(len(outcome.stuck_applications))),
         (
             "Hiring Managers with Stuck Applications",
@@ -203,9 +207,7 @@ def render_index(
         "</li>"
         for duplicate in outcome.exact_duplicates
     )
-    duplicates_html = (
-        f"<ul>{duplicate_items}</ul>" if duplicate_items else "<p>None</p>"
-    )
+    duplicates_html = _render_items_or_none(duplicate_items)
 
     conflict_tables = []
     for conflict in outcome.conflicts:
@@ -249,12 +251,17 @@ def render_index(
     )
 
     malformed_items = "".join(
-        f"<li>Line {row.line_number}: {_escape(row.reason)}</li>"
+        "<li>"
+        f"Line {row.line_number}: {_escape(row.reason)}"
+        + (
+            f" (row values: {' | '.join(_escape(value) for value in row.raw_fields)})"
+            if row.raw_fields
+            else ""
+        )
+        + "</li>"
         for row in outcome.malformed_rows
     )
-    malformed_html = (
-        f"<ul>{malformed_items}</ul>" if malformed_items else "<p>None</p>"
-    )
+    malformed_html = _render_items_or_none(malformed_items)
 
     body_html = (
         f'<h1 style="{HEADING_STYLE}">Office Manager Index</h1>\n'
@@ -271,7 +278,7 @@ def render_index(
         f"{duplicates_html}\n"
         "<h2>Conflicts</h2>\n"
         f"{conflicts_html}\n"
-        "<h2>Malformed Rows</h2>\n"
+        "<h2>Exceptions: Malformed Row</h2>\n"
         f"{malformed_html}\n"
         "<h2>Data Notes</h2>\n"
         f"{data_notes_html}"

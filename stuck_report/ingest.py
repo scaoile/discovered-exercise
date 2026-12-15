@@ -39,6 +39,7 @@ class ExportRow:
 class MalformedRow:
     line_number: int
     reason: str
+    raw_fields: Tuple[str, ...] = ()
 
 
 @dataclass
@@ -65,7 +66,8 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
     if not text.strip():
         raise ExportError("Export is empty: no CSV header row was found")
 
-    reader = csv.reader(io.StringIO(text), strict=True)
+    stream = io.StringIO(text)
+    reader = csv.reader(stream, strict=True)
     try:
         header = next(reader)
     except StopIteration:
@@ -122,8 +124,10 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
 
     rows: List[ExportRow] = []
     malformed_rows: List[MalformedRow] = []
+    base_line = 0
+    line_starts: Optional[List[int]] = None
     while True:
-        line_number = reader.line_num + 1
+        line_number = base_line + reader.line_num + 1
         try:
             raw_row = next(reader)
         except StopIteration:
@@ -135,6 +139,21 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
                     reason=f"unparseable CSV structure: {exc}",
                 )
             )
+            if line_starts is None:
+                line_starts = []
+                offset = 0
+                for physical_line in text.splitlines(keepends=True):
+                    line_starts.append(offset)
+                    offset += len(physical_line)
+            if str(exc) == "unexpected end of data":
+                next_line = line_number + 1
+            else:
+                next_line = base_line + reader.line_num + 1
+            if next_line > len(line_starts):
+                break
+            stream.seek(line_starts[next_line - 1])
+            reader = csv.reader(stream, strict=True)
+            base_line = next_line - 1
             continue
         if not raw_row:
             continue
@@ -145,6 +164,7 @@ def parse_export(text: str, as_of: Optional[dt.date] = None) -> ParsedExport:
                     reason=(
                         f"expected {len(header)} fields, found {len(raw_row)}"
                     ),
+                    raw_fields=tuple(raw_row),
                 )
             )
             continue

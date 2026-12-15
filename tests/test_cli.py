@@ -157,6 +157,20 @@ class CliAcceptanceTests(unittest.TestCase):
             config_path = REPO_ROOT / "config.json"
             header = "Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score\n"
 
+            def run_case(export_path, out_dir):
+                return run_cli(
+                    [
+                        str(export_path),
+                        "--config",
+                        str(config_path),
+                        "--out",
+                        str(out_dir),
+                        "--as-of",
+                        "2026-11-30",
+                    ],
+                    cwd=REPO_ROOT,
+                )
+
             for label, content in [
                 ("zero-byte", ""),
                 ("whitespace-only", "   \n\t\n"),
@@ -166,18 +180,7 @@ class CliAcceptanceTests(unittest.TestCase):
                     export_path.write_text(content, encoding="utf-8")
                     out_dir = tmp_path / f"out-{label}"
 
-                    result = run_cli(
-                        [
-                            str(export_path),
-                            "--config",
-                            str(config_path),
-                            "--out",
-                            str(out_dir),
-                            "--as-of",
-                            "2026-11-30",
-                        ],
-                        cwd=REPO_ROOT,
-                    )
+                    result = run_case(export_path, out_dir)
 
                     self.assertNotEqual(result.returncode, 0)
                     self.assertNotIn("Traceback", result.stderr)
@@ -187,18 +190,7 @@ class CliAcceptanceTests(unittest.TestCase):
             header_only = tmp_path / "header-only.csv"
             header_only.write_text(header, encoding="utf-8")
             header_only_out = tmp_path / "out-header-only"
-            result = run_cli(
-                [
-                    str(header_only),
-                    "--config",
-                    str(config_path),
-                    "--out",
-                    str(header_only_out),
-                    "--as-of",
-                    "2026-11-30",
-                ],
-                cwd=REPO_ROOT,
-            )
+            result = run_case(header_only, header_only_out)
 
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("Traceback", result.stderr)
@@ -220,17 +212,8 @@ class CliAcceptanceTests(unittest.TestCase):
             )
 
             messy_out = tmp_path / "out-messy"
-            result = run_cli(
-                [
-                    str(REPO_ROOT / "tests" / "fixtures" / "messy_export.csv"),
-                    "--config",
-                    str(config_path),
-                    "--out",
-                    str(messy_out),
-                    "--as-of",
-                    "2026-11-30",
-                ],
-                cwd=REPO_ROOT,
+            result = run_case(
+                REPO_ROOT / "tests" / "fixtures" / "messy_export.csv", messy_out
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -245,37 +228,43 @@ class CliAcceptanceTests(unittest.TestCase):
             self.assertIn("Malformed", messy_index)
             self.assertIn("Line 26", messy_index)
             self.assertIn("expected 8 fields, found 6", messy_index)
+            self.assertIn("broken-row@example.com", messy_index)
 
-            unparseable = tmp_path / "unparseable.csv"
-            unparseable.write_text(
-                header
-                + 'Alice Adams,alice@example.com,Plumber,Pat Manager,"Assessment"Completed,2026-11-29,80\n'
-                + "Bob Brown,bob@example.com,Electrician,Pat Manager,New candidate,2026-11-22,\n",
-                encoding="utf-8",
-            )
-            unparseable_out = tmp_path / "out-unparseable"
-            result = run_cli(
-                [
-                    str(unparseable),
-                    "--config",
-                    str(config_path),
-                    "--out",
-                    str(unparseable_out),
-                    "--as-of",
-                    "2026-11-30",
-                ],
-                cwd=REPO_ROOT,
-            )
+            for label, malformed_line in [
+                (
+                    "bad quote",
+                    'Alice Adams,alice@example.com,Plumber,Pat Manager,"Assessment"Completed,2026-11-29,80\n',
+                ),
+                (
+                    "unclosed quote",
+                    'Alice Adams,alice@example.com,Plumber,Pat Manager,"Assessment Completed,2026-11-29,80\n',
+                ),
+            ]:
+                with self.subTest(label=label):
+                    unparseable = tmp_path / f"unparseable-{label.replace(' ', '-')}.csv"
+                    unparseable.write_text(
+                        header
+                        + malformed_line
+                        + "Bob Brown,bob@example.com,Electrician,Pat Manager,New candidate,2026-11-22,\n",
+                        encoding="utf-8",
+                    )
+                    unparseable_out = tmp_path / f"out-unparseable-{label.replace(' ', '-')}"
+                    result = run_case(unparseable, unparseable_out)
 
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertNotIn("Traceback", result.stderr)
-            unparseable_dir = unparseable_out / "2026-11-30"
-            unparseable_index = (unparseable_dir / "index.html").read_text(
-                encoding="utf-8"
-            )
-            self.assertIn("Line 2", unparseable_index)
-            self.assertIn("Malformed", unparseable_index)
-            self.assertIn("Bob Brown", (unparseable_dir / "pat-manager.html").read_text(encoding="utf-8"))
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    unparseable_dir = unparseable_out / "2026-11-30"
+                    unparseable_index = (unparseable_dir / "index.html").read_text(
+                        encoding="utf-8"
+                    )
+                    self.assertIn("Line 2", unparseable_index)
+                    self.assertIn("Malformed", unparseable_index)
+                    self.assertIn(
+                        "Bob Brown",
+                        (unparseable_dir / "pat-manager.html").read_text(
+                            encoding="utf-8"
+                        ),
+                    )
 
     def test_non_string_stuck_kind_is_a_plain_english_config_error(self):
         with tempfile.TemporaryDirectory() as tmp:
