@@ -58,6 +58,18 @@ def _load_policy(config: Union[Path, PolicyConfig]) -> PolicyConfig:
     return load_config(Path(config))
 
 
+def effective_as_of(
+    config: Union[Path, PolicyConfig] = Path("config.json"),
+    as_of_override: Optional[str] = None,
+    *,
+    as_of_label: str = "As-of Date",
+) -> dt.date:
+    policy = _load_policy(config)
+    return resolve_as_of(
+        as_of_override, policy.as_of_date, as_of_label=as_of_label
+    )
+
+
 def is_tool_created_html(path: Path) -> bool:
     if not path.is_file() or path.suffix.lower() != ".html":
         return False

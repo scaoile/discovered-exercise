@@ -3,16 +3,23 @@ import html
 import re
 import sys
 import webbrowser
+from dataclasses import dataclass
+from email import policy as email_policy
 from email.message import Message
+from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 from urllib.parse import quote, urlsplit
 
-from .config import load_config
 from .dates import parse_iso_date
 from .errors import StuckReportError
-from .generate import GenerationResult, generate_report, is_tool_created_html, resolve_as_of
+from .generate import (
+    GenerationResult,
+    effective_as_of,
+    generate_report,
+    is_tool_created_html,
+)
 from .runtime import check_python_version
 
 
@@ -36,12 +43,13 @@ HEADER_CELL_STYLE = CELL_STYLE + " background-color: #f2f2f2;"
 OUTPUT_PATH_RE = re.compile(
     r"^/output/(\d{4}-\d{2}-\d{2})/([A-Za-z0-9][A-Za-z0-9._-]*\.html)$"
 )
-AS_OF_FIELD_NAMES = {
-    "as_of",
-    "as_of_date",
-    "as_of_override",
-    "as_of_date_override",
-}
+
+
+@dataclass(frozen=True)
+class UploadForm:
+    export_bytes: bytes
+    export_filename: str
+    as_of_override: Optional[str]
 
 
 class WebValidationError(StuckReportError):
@@ -108,7 +116,7 @@ def _home_page(as_of_text: Optional[str], error: Optional[str] = None) -> str:
             f"Effective As-of Date: {_escape(as_of_text)}</p>\n"
         )
     body = (
-        f'<h1 style="{HEADING_STYLE}">Stuck Report</h1>\n'
+        f'<h1 style="{HEADING_STYLE}">Stuck Lists</h1>\n'
         f"{error_html}"
         f"{as_of_html}"
         '<form method="post" action="/generate" enctype="multipart/form-data">\n'
@@ -124,7 +132,7 @@ def _home_page(as_of_text: Optional[str], error: Optional[str] = None) -> str:
         '<button type="submit">Generate</button>\n'
         "</form>\n"
     )
-    return _page("Stuck Report", body)
+    return _page("Stuck Lists", body)
 
 
 def _results_page(result: GenerationResult) -> str:
@@ -196,23 +204,21 @@ def _results_page(result: GenerationResult) -> str:
         f"{_render_summary_table(summary_rows)}\n"
         f'<h2 style="{SUBHEADING_STYLE}">Generated Pages</h2>\n'
         f"<ul>{''.join(links)}</ul>\n"
-        f'<p style="{PARAGRAPH_STYLE}"><a href="/">Generate another report</a></p>\n'
+        f'<p style="{PARAGRAPH_STYLE}"><a href="/">Generate more Stuck Lists</a></p>\n'
     )
     return _page("Stuck Lists Generated", body)
 
 
 def _effective_as_of_or_error(config_path: Path) -> Tuple[Optional[str], Optional[str]]:
     try:
-        policy = load_config(config_path)
-        as_of = resolve_as_of(None, policy.as_of_date)
-        return as_of.isoformat(), None
+        return effective_as_of(config_path).isoformat(), None
     except StuckReportError as exc:
         return None, str(exc)
 
 
 def _parse_multipart_form(
     content_type: Optional[str], body: bytes
-) -> Tuple[bytes, Optional[str]]:
+) -> UploadForm:
     if not content_type:
         raise WebValidationError(
             "Request must be a multipart/form-data upload with one CSV Export."
@@ -229,71 +235,48 @@ def _parse_multipart_form(
             "Upload request is malformed: missing multipart boundary."
         )
     try:
-        delimiter = b"--" + boundary.encode("latin-1")
+        content_type_bytes = content_type.encode("latin-1")
     except UnicodeEncodeError:
         raise WebValidationError(
-            "Upload request is malformed: invalid multipart boundary."
+            "Upload request is malformed: invalid multipart header."
         ) from None
 
-    segments = body.split(delimiter)
-    if len(segments) < 3:
+    raw_message = (
+        b"Content-Type: "
+        + content_type_bytes
+        + b"\r\nMIME-Version: 1.0\r\n\r\n"
+        + body
+    )
+    message = BytesParser(policy=email_policy.default).parsebytes(raw_message)
+    if message.defects or not message.is_multipart():
+        raise WebValidationError(
+            "Upload request is malformed: invalid multipart form data."
+        )
+    parts = list(message.iter_parts())
+    if not parts:
         raise WebValidationError(
             "Upload request is malformed: no multipart parts were found."
-        )
-    if not segments[-1].startswith(b"--"):
-        raise WebValidationError(
-            "Upload request is malformed: missing closing multipart boundary."
         )
 
     export_bytes: Optional[bytes] = None
     export_filename: Optional[str] = None
     as_of_value: Optional[str] = None
+    as_of_seen = False
 
-    for segment in segments[1:-1]:
-        if segment.startswith(b"\r\n"):
-            segment = segment[2:]
-        elif segment.startswith(b"\n"):
-            segment = segment[1:]
-        else:
+    for part in parts:
+        if part.defects:
             raise WebValidationError(
                 "Upload request is malformed: invalid multipart part."
             )
-        if segment.endswith(b"\r\n"):
-            segment = segment[:-2]
-        elif segment.endswith(b"\n"):
-            segment = segment[:-1]
-
-        if b"\r\n\r\n" in segment:
-            header_bytes, payload = segment.split(b"\r\n\r\n", 1)
-        elif b"\n\n" in segment:
-            header_bytes, payload = segment.split(b"\n\n", 1)
-        else:
-            raise WebValidationError(
-                "Upload request is malformed: part is missing headers."
-            )
-
-        disposition = None
-        for line in header_bytes.decode("latin-1").splitlines():
-            if ":" in line:
-                key, value = line.split(":", 1)
-                if key.strip().lower() == "content-disposition":
-                    disposition = value.strip()
-        if not disposition:
-            raise WebValidationError(
-                "Upload request is malformed: part is missing Content-Disposition."
-            )
-        disposition_message = Message()
-        disposition_message["Content-Disposition"] = disposition
-        if disposition_message.get_content_disposition() != "form-data":
+        if part.get_content_disposition() != "form-data":
             raise WebValidationError(
                 "Upload request is malformed: invalid form part."
             )
-        field_name = disposition_message.get_param(
-            "name", header="Content-Disposition"
-        )
-        filename = disposition_message.get_param(
-            "filename", header="Content-Disposition"
-        )
+        field_name = part.get_param("name", header="content-disposition")
+        filename = part.get_filename()
+        payload = part.get_payload(decode=True)
+        if payload is None:
+            payload = b""
 
         if filename is not None or field_name == "export":
             if export_bytes is not None:
@@ -302,7 +285,12 @@ def _parse_multipart_form(
                 )
             export_bytes = payload
             export_filename = filename if isinstance(filename, str) else ""
-        elif field_name in AS_OF_FIELD_NAMES:
+        elif field_name == "as_of":
+            if as_of_seen:
+                raise WebValidationError(
+                    "Upload request included more than one As-of Date override."
+                )
+            as_of_seen = True
             try:
                 as_of_value = payload.decode("utf-8-sig")
             except UnicodeDecodeError:
@@ -312,7 +300,14 @@ def _parse_multipart_form(
 
     if export_bytes is None or not export_filename or not export_filename.strip():
         raise WebValidationError("Please choose a CSV Export file to upload.")
-    return export_bytes, as_of_value
+    override = as_of_value.strip() if as_of_value is not None else None
+    if override == "":
+        override = None
+    return UploadForm(
+        export_bytes=export_bytes,
+        export_filename=export_filename,
+        as_of_override=override,
+    )
 
 
 class StuckReportHTTPServer(ThreadingHTTPServer):
@@ -325,7 +320,7 @@ class StuckReportHTTPServer(ThreadingHTTPServer):
 
 
 class StuckReportRequestHandler(BaseHTTPRequestHandler):
-    server_version = "StuckReport"
+    server_version = "StuckLists"
 
     def log_message(self, format, *args):
         return
@@ -359,20 +354,17 @@ class StuckReportRequestHandler(BaseHTTPRequestHandler):
         try:
             body = self._read_body()
             content_type = self.headers.get("Content-Type")
-            export_bytes, as_of_value = _parse_multipart_form(content_type, body)
+            upload = _parse_multipart_form(content_type, body)
             try:
-                export_text = export_bytes.decode("utf-8-sig")
+                export_text = upload.export_bytes.decode("utf-8-sig")
             except UnicodeDecodeError:
                 raise WebValidationError(
                     "Uploaded CSV Export must be UTF-8 encoded text."
                 ) from None
-            override = as_of_value.strip() if as_of_value is not None else None
-            if override == "":
-                override = None
             result = generate_report(
                 export_text,
                 config=self.server.config_path,
-                as_of_override=override,
+                as_of_override=upload.as_of_override,
                 out_dir=self.server.out_dir,
                 as_of_label="As-of Date override",
             )
@@ -474,7 +466,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
     parser = argparse.ArgumentParser(
         prog="stuck_report.web",
-        description="Start the local Stuck Report web app.",
+        description="Start the local Stuck Lists web app.",
     )
     parser.add_argument(
         "--config",

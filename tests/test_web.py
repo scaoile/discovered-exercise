@@ -593,6 +593,41 @@ class WebValidationTests(unittest.TestCase):
                     "multipart",
                 ),
                 (
+                    "missing closing boundary",
+                    (
+                        (
+                            f"--{BOUNDARY}\r\n"
+                            'Content-Disposition: form-data; name="export"; '
+                            'filename="export.csv"\r\n'
+                            "Content-Type: text/csv\r\n\r\n"
+                            f"{header}{alice_row}"
+                        ).encode("utf-8"),
+                        f"multipart/form-data; boundary={BOUNDARY}",
+                    ),
+                    "multipart",
+                ),
+                (
+                    "duplicate as-of override",
+                    (
+                        (
+                            f"--{BOUNDARY}\r\n"
+                            'Content-Disposition: form-data; name="export"; '
+                            'filename="export.csv"\r\n'
+                            "Content-Type: text/csv\r\n\r\n"
+                            f"{header}{alice_row}\r\n"
+                            f"--{BOUNDARY}\r\n"
+                            'Content-Disposition: form-data; name="as_of"\r\n\r\n'
+                            "2026-11-30\r\n"
+                            f"--{BOUNDARY}\r\n"
+                            'Content-Disposition: form-data; name="as_of"\r\n\r\n'
+                            "2026-12-01\r\n"
+                            f"--{BOUNDARY}--\r\n"
+                        ).encode("utf-8"),
+                        f"multipart/form-data; boundary={BOUNDARY}",
+                    ),
+                    "more than one As-of Date override",
+                ),
+                (
                     "wrong content type",
                     (b"export=abc", "application/x-www-form-urlencoded"),
                     "multipart/form-data",
