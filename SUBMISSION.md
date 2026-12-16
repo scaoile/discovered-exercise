@@ -30,7 +30,7 @@ The practical exercise asks for a 5 to 10 minute setup video and short answers a
 
 | Item                                                                        | Answer                                                                                                                  |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Setup video link (Google Drive, Loom, or unlisted YouTube with link access) | TO DO (owner to add link)                                                                                               |
+| Setup video link (Google Drive, Loom, or unlisted YouTube with link access) | https://www.loom.com/share/b2649afe57254e318034da6ccb3cf42e |
 | Operating system used day to day                                            | Windows                                                                                                                 |
 | Machine used to build (rough specs)                                         | Windows 11 Pro, ASRock B550M Pro4, AMD Ryzen 5 5500, 16 GB RAM, NVIDIA GeForce RTX 2070 SUPER                           |
 | AI coding agents used                                                       | OpenCode                                                                                                                |
@@ -42,5 +42,5 @@ The practical exercise asks for a 5 to 10 minute setup video and short answers a
 
 ## Owner checklist before sending
 
-- [ ] Record and link the 5 to 10 minute setup video.
+- [x] Record and link the 5 to 10 minute setup video.
 - [ ] Confirm the repository URL or create the submission zip, and send it with the video link and answers.
